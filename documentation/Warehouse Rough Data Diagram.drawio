@@ -1,0 +1,90 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="DpDV4_naFd1zJRm12afH">
+    <mxGraphModel dx="2471" dy="1135" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="Em03-WvOWD89SujtWNEW-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="240" width="160" x="-760" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;li&gt;&lt;p&gt;&lt;b&gt;CompanyID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;CompanyName&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Address&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;PhoneNumber&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Email&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Website&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;BusinessHours&lt;/p&gt;&lt;/li&gt;" vertex="1">
+          <mxGeometry height="210" width="90" x="-720" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Company" vertex="1">
+          <mxGeometry height="30" width="60" x="-710" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="320" width="160" x="-560" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-6" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Warehouse" vertex="1">
+          <mxGeometry height="30" width="60" x="-510" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;li&gt;&lt;p&gt;&lt;b&gt;WarehouseID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;b&gt;CompanyID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;WarehouseName&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Address&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;PhoneNumber&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Email&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;OperatingHours&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Aisles&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Capacity&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;ForkliftCount&lt;/p&gt;&lt;/li&gt;" vertex="1">
+          <mxGeometry height="175" width="60" x="-520" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="360" width="160" x="-360" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-9" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Inventory" vertex="1">
+          <mxGeometry height="30" width="60" x="-310" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;li&gt;&lt;p&gt;InventoryID&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;b&gt;WarehouseID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;b&gt;ProductID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Bin&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Slot&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;CaseQuantity&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Quantity&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;MinimumInventory&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;MaximumInventory&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;OnOrder&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;OrderCase&lt;/p&gt;&lt;/li&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="-320" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="280" width="160" x="-160" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Product" vertex="1">
+          <mxGeometry height="30" width="60" x="-110" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-15" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;li&gt;&lt;b&gt;ProductID&lt;br&gt;&lt;/b&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;ProductName&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;SKU&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;ProductUPC&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;CaseUPC&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Price&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;b&gt;SupplierID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Description&lt;/p&gt;&lt;/li&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="-120" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-17" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="360" width="170" x="40" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-18" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Supplier" vertex="1">
+          <mxGeometry height="30" width="60" x="90" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;ul&gt;&lt;li&gt;&lt;p&gt;&lt;b&gt;SupplierID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;SupplierName&lt;/p&gt;&lt;li&gt;&lt;b&gt;GivenCompanyNumber&lt;/b&gt;&lt;br&gt;&lt;/li&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Address&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;PhoneNumber&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Email&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Website&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;ContactName&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;BusinessHours&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;ShipDays&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Terms&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;MinOrder&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;&lt;/div&gt;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="30" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-21" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="320" width="160" x="230" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-23" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Customer" vertex="1">
+          <mxGeometry height="30" width="60" x="280" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;li&gt;&lt;p&gt;&lt;b&gt;CustomerID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;StoreName&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Address&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;PhoneNumber&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Email&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;ContactName&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;BusinessHours&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Route&lt;/p&gt;&lt;/li&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="260" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-28" edge="1" parent="1" source="Em03-WvOWD89SujtWNEW-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="590.5507246376815" y="604.7971014492755" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-25" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="570" width="200" x="430" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Supplier Order Form" vertex="1">
+          <mxGeometry height="30" width="130" x="460" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-27" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;" value="&lt;p style=&quot;&quot;&gt;SupplierOrder&lt;/p&gt;&lt;ul style=&quot;&quot;&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;OrderBy&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;OrderFrom&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;&lt;b&gt;GivenCompanyNumber&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;OrderDate&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;PONumber&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;AuthorizedBy&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;OrderTotal&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;BOL&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p style=&quot;&quot;&gt;SupplierOrderLine&lt;/p&gt;&lt;ul style=&quot;&quot;&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;SKU&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;Description&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;Cases&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;Price&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p style=&quot;&quot;&gt;ProductTotal&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="440" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-29" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="" vertex="1">
+          <mxGeometry height="570" width="200" x="675" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-30" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Customer Order Form" vertex="1">
+          <mxGeometry height="30" width="190" x="680" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-31" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;p style=&quot;text-align: left;&quot;&gt;SupplierOrder&lt;/p&gt;&lt;ul style=&quot;text-align: left;&quot;&gt;&lt;li&gt;&lt;p&gt;OrderBy&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;OrderFrom&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;&lt;b&gt;CustomerID&lt;/b&gt;&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;OrderDate&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;PONumber&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;AuthorizedBy&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;OrderTotal&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;BOL&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p style=&quot;text-align: left;&quot;&gt;CustomerOrderLine&lt;/p&gt;&lt;ul style=&quot;text-align: left;&quot;&gt;&lt;li&gt;&lt;p&gt;SKU&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Description&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Cases&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;Price&lt;/p&gt;&lt;/li&gt;&lt;li&gt;&lt;p&gt;ProductTotal&lt;/p&gt;&lt;/li&gt;&lt;/ul&gt;" vertex="1">
+          <mxGeometry height="30" width="60" x="730" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="Em03-WvOWD89SujtWNEW-32" edge="1" parent="1" source="Em03-WvOWD89SujtWNEW-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;innerLoopWaypoints=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="Em03-WvOWD89SujtWNEW-27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
