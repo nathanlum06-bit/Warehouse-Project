@@ -145,3 +145,79 @@
 - **Then** the system displays an error message explaining the invalid location
 - **And** the system prevents the changes from being saved
 - **And** the system allows the employee to correct the information and try again
+
+---
+
+## Data Ownership & Isolation
+
+| Rule | Requirement |
+|---|---|
+| **Read scope** | [Who can view this feature's data?] |
+| **Write scope** | [Who can modify existing data?] |
+| **Create scope** | [Who can create records?] |
+| **Access restrictions** | [What prevents unauthorized access?] |
+| **UI scope** | [What data should each authorized role see?] |
+| **Implementation** | [Where are access rules enforced?] |
+
+## API Requirements
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/...` | Yes | [Purpose] |
+| POST | `/api/...` | Yes | [Purpose] |
+| PUT | `/api/.../:id` | Yes | [Purpose] |
+
+**Request Body:**
+
+```json
+{
+  "field": "example"
+}
+```
+
+**Response:**
+
+```json
+{
+  "id": 1,
+  "field": "example"
+}
+```
+
+**Error Responses:**
+
+| Status Code | Condition |
+|---|---|
+| 400 | Invalid request |
+| 401 | Unauthenticated |
+| 404 | Record not found |
+
+## Screen Requirements
+
+### [View: Screen Name] — Route: `/route`
+
+- **Purpose:** [What the screen does]
+- **Display:** [Information displayed]
+- **Primary actions:** [Buttons/actions]
+- **Input fields:** [Fields users interact with]
+- **Dialogs:** [Confirmation or input dialogs]
+- **Empty state:** "[Exact message]"
+- **Loading state:** [Loading behavior]
+- **Error state:** [Error behavior]
+
+## Definition of Done
+
+- [ ] Functional requirements are implemented.
+- [ ] Success criteria are satisfied.
+- [ ] Gherkin acceptance criteria are tested.
+- [ ] Data ownership and authorization are enforced.
+- [ ] API endpoints are implemented and tested.
+- [ ] Screen requirements are implemented.
+- [ ] Validation and error handling are implemented.
+- [ ] Relevant automated tests pass.
+
+## Out of Scope
+
+- [Functionality excluded from this feature]
+- [Functionality handled by another feature]
+- [Future enhancements not included]
