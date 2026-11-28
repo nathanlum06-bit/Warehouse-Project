@@ -48,8 +48,8 @@
 
 - **FR-001:** System MUST maintain information for each order for a supplier
 - **FR-002:** System MUST allow an authorized admin to add, update, delete information about each order
-- **FR-003:** Supplier Order MUST include Order ID,Company ID, Supplier ID, Given Company Number, Order Date, P.O. Number, Authorized By, Order Total, Warehouse ID, Bill Of Lading. 
-- **FR-004:** Each Supplier Order Line MUST include Order ID, SKU, Description, Cases, Price, and Product Total.
+- **FR-003:** Supplier Order MUST include Order ID,Company ID, Supplier ID, Given Company Number, Order Date, P.O. Number, Authorized By, Order Total, Warehouse ID, Bill Of Lading, Status. 
+- **FR-004:** Each Supplier Order Line MUST include Order ID, SKU, Description, Cases, Price, and Product Total, QuantityOrdered, QuantityRecieved.
 - **FR-005:** System MUST save information about the order
 - **FR-006:** System MUST display order information
 - **FR-007:** System MUST check that the information is correct and acceptable before allowing it to be saved (Validation)
@@ -74,6 +74,8 @@
 
 - **Given Company Number:** Represents a sequence of numbers or identification that a supplier gives to the company. 
 
+- **SKU:** Supplier's items have different SKU's then our company's SKU's. So when we order from a supplier, we are ordering according to their item organization. 
+
 ---
 
 ## Initial Data Model
@@ -90,12 +92,16 @@
 | SupplierOrder | OrderTotal | Decimal | Required, Calculated from the total of all ProductTotal values |
 | SupplierOrder | WarehouseID | Integer | Foreign Key, Required, Identifies the warehouse receiving the order |
 | SupplierOrder | BOL | String | Required, References Bill of Lading |
+| SupplierOrder | Status | String | Required, Indicates the current status of the supplier ord
 | SupplierOrderLine | OrderID | Integer | Foreign Key, Required |
 | SupplierOrderLine | SKU | String | Foreign Key, Required, References Product SKU |
 | SupplierOrderLine | Description | String | Required, Describes the product |
 | SupplierOrderLine | Cases | Integer | Required, Must be greater than 0 |
 | SupplierOrderLine | Price | Decimal | Required, Price for the order line, Must be 0 or greater |
 | SupplierOrderLine | ProductTotal | Decimal | Required, Calculated from Cases × Price |
+| SupplierOrderLine | QuantityOrdered | Integer | Required, Quantity of product ordered |
+| SupplierOrderLine | QuantityReceived | Integer | Required, Quantity of product actually received |
+
 
 
 ### Associations
