@@ -233,35 +233,110 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Company Admins can view inventory information and supplier orders for the company's warehouses. |
+| **Write scope** | Authorized Company Admins can modify supplier order information before submission. |
+| **Create scope** | Authorized Company Admins can create supplier orders for the company. |
+| **Access restrictions** | Only authenticated and authorized Company Admins can create, calculate, review, and submit supplier orders. Supplier orders must reference valid Company ID, Supplier ID, and Warehouse ID records. |
+| **UI scope** | Company Admins can view inventory quantities, Minimum Inventory, Maximum Inventory, On Order, Order Case, calculated Quantity on Hand, Quantity Needed, Cases Needed, Product Total, and Order Total. They can also review supplier and order information before submission. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing supplier order calculations, creation, or submission. Inventory and supplier order data must be retrieved from their respective records and validated by the backend. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/inventory/reorder` | Yes | Retrieve inventory records that meet the restocking condition for the selected warehouse and supplier. |
+| `POST` | `/api/supplier-orders/calculate` | Yes | Calculate Quantity on Hand, Quantity Needed, Cases Needed, Product Total, and Order Total. |
+| `POST` | `/api/supplier-orders/review` | Yes | Validate and prepare a supplier order for review before submission. |
+| `POST` | `/api/supplier-orders/submit` | Yes | Validate and save the successfully submitted supplier order. |
 
-**Request Body:**
+**Calculation Request Body:**
 
 ```json
 {
-  "field": "example"
+  "companyId": 1,
+  "supplierId": 1,
+  "warehouseId": 1,
+  "orderLines": [
+    {
+      "sku": "SKU-234",
+      "quantity": 20,
+      "minimumInventory": 30,
+      "maximumInventory": 100,
+      "onOrder": 5,
+      "orderCase": 12,
+      "price": 25.00
+    }
+  ]
 }
 ```
 
-**Response:**
+**Calculation Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "supplierId": 1,
+  "warehouseId": 1,
+  "orderLines": [
+    {
+      "sku": "SKU-234",
+      "quantityOnHand": 25,
+      "quantityNeeded": 75,
+      "casesNeeded": 7,
+      "price": 25.00,
+      "productTotal": 175.00
+    }
+  ],
+  "orderTotal": 175.00
+}
+```
+
+**Submission Request Body:**
+
+```json
+{
+  "companyId": 1,
+  "supplierId": 1,
+  "customerNumber": "SUP-12345",
+  "orderDate": "2026-11-22",
+  "poNumber": "PO-1001",
+  "authorizedBy": 1,
+  "warehouseId": 1,
+  "orderTotal": 175.00,
+  "orderLines": [
+    {
+      "sku": "SKU-234",
+      "description": "Kettle Cooked Potato Chips",
+      "cases": 7,
+      "price": 25.00,
+      "productTotal": 175.00
+    }
+  ]
+}
+```
+
+**Submission Response:**
+
+```json
+{
+  "orderId": 1,
+  "companyId": 1,
+  "supplierId": 1,
+  "customerNumber": "SUP-12345",
+  "orderDate": "2026-11-22",
+  "poNumber": "PO-1001",
+  "authorizedBy": 1,
+  "warehouseId": 1,
+  "orderTotal": 175.00,
+  "status": "Submitted",
+  "orderLines": [
+    {
+      "sku": "SKU-234",
+      "description": "Kettle Cooked Potato Chips",
+      "cases": 7,
+      "price": 25.00,
+      "productTotal": 175.00
+    }
+  ]
 }
 ```
 
@@ -269,36 +344,67 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or supplier order information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Company Admin. |
+| 404 | Inventory record, supplier, product, or warehouse does not exist. |
+| 409 | Inventory information has changed or the supplier order cannot be submitted with the current information. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Create Supplier Order] — Route: `/supplier-orders/create`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Company Admin to create, calculate, review, and submit supplier orders based on warehouse inventory needs.
+- **Display:** Supplier ID, Company ID, Warehouse ID, Customer Number, Order Date, P.O. Number, Authorized By, inventory quantities, Minimum Inventory, Maximum Inventory, On Order, Order Case, Quantity on Hand, Quantity Needed, Cases Needed, Price, Product Total, and Order Total.
+- **Primary actions:** **Create Order**, **Calculate Order**, **Review Order**, and **Submit Order**.
+- **Input fields:** Supplier ID, Warehouse ID, Order Date, P.O. Number, Authorized By, and required supplier order information.
+- **Calculation display:** Show Quantity on Hand, Quantity Needed, Cases Needed, Product Total, and Order Total after calculations are completed.
+- **Dialogs:** Review confirmation before submission to allow the Company Admin to verify the supplier order.
+- **Empty state:** "No products currently require restocking."
+- **Loading state:** Display a loading indicator while inventory information is retrieved, calculations are performed, or the supplier order is submitted.
+- **Error state:** Display an error message when required information is invalid, calculations cannot be completed, or the supplier order cannot be submitted.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a supplier order form.
+- [ ] System retrieves the current inventory information for selected products.
+- [ ] System retrieves Quantity, Minimum Inventory, Maximum Inventory, On Order, and Order Case from the Inventory records.
+- [ ] Quantity on Hand is calculated using Quantity plus On Order.
+- [ ] System determines whether Quantity on Hand is below Minimum Inventory.
+- [ ] Quantity Needed is calculated by subtracting Quantity on Hand from Maximum Inventory when restocking is required.
+- [ ] Cases Needed is calculated by dividing Quantity Needed by Order Case.
+- [ ] Cases Needed is rounded up to the next whole case when necessary.
+- [ ] Product Total is calculated using Cases multiplied by Price per Case.
+- [ ] Order Total is calculated using the sum of all Product Total values.
+- [ ] Authorized Company Admin can review supplier order information before submission.
+- [ ] Review displays supplier information, products, quantities, Product Totals, and Order Total.
+- [ ] Supplier order information is validated before submission.
+- [ ] Required fields are validated before calculations and submission.
+- [ ] Order Case must be greater than 0.
+- [ ] Cases must be greater than 0.
+- [ ] Price cannot be negative.
+- [ ] Invalid supplier order information is not submitted or saved.
+- [ ] Successfully submitted supplier orders are saved in the system.
+- [ ] A confirmation message is displayed after successful submission.
+- [ ] Unauthorized users cannot create or submit supplier orders.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Create Supplier Order screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Maintaining inventory records.
+- Maintaining supplier information.
+- Maintaining supplier order form records outside the creation and submission process.
+- Receiving supplier orders.
+- Updating inventory quantities after receiving products.
+- Managing customer orders.
+- Managing customer information.
+- Managing warehouse information.
+- Managing product information.
+- Processing supplier payments.
+- Managing supplier invoices.
+- Automatically sending supplier orders through email or external supplier systems.
+- Automatically updating inventory quantities when a supplier order is submitted.
+- Managing delivery routes, trucks, or drivers.

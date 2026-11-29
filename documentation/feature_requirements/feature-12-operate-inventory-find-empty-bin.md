@@ -44,15 +44,17 @@
 
 ## Key Entities
 
-- **Warehouse &rarr; Inventory:** A warehouse can have multiple inventory records, and each inventory record belongs to one warehouse
+- **Warehouse → Inventory:** A warehouse can have multiple inventory records, and each inventory record belongs to one warehouse.
 
-- **Product &rarr; Inventory:** A product can have multiple inventory records, and each inventory record tracks the product's quantity, storage location, minimum inventory, maximum inventory, and ordering information at each warehouse.
+- **Product → Inventory:** A product can have multiple inventory records, and each inventory record tracks the product's quantity, storage location, minimum inventory, maximum inventory, and ordering information at each warehouse.
 
 - **Inventory:** Represents the products currently stored in the warehouse, including their quantities and assigned bin locations.
 
-- **Bin Location:** Represents a physical storage location within a warehouse where products can be stored. Includes its identifying information and storage capacity.
+- **BinLocation:** Represents an easy-access bin or slot within a warehouse that helps employees locate products. It includes identifying information (Bin and Slot) and a maximum storage capacity. BinLocation is used to identify available space for products during the put-away process.
 
-- **Capacity:** Represents the maximum number of product cases that can be stored in a bin location.
+- **ProductLocation (Feature 11):** Represents the actual physical storage location where a product's stock is stored. It tracks which product is stored at each location and the quantity stored there. ProductLocation is separate from BinLocation: BinLocation helps employees find an accessible bin or slot, while ProductLocation records where the stock is actually stored.
+
+- **Capacity:** Represents the maximum number of product cases that can be stored in a BinLocation.
 
 ---
 
@@ -97,7 +99,7 @@
 - **When** a warehouse employee searches for an available bin location
 - **Then** the system identifies an appropriate available bin location
 - **And** the system displays the bin location to the employee
-- **And** the system allows the employee to assign the product to that location
+- **And** the system allows the employee to select the available bin location
 
 #### Scenario: No available bin locations (failure / edge case)
 
@@ -146,35 +148,72 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view bin locations and inventory storage information within their assigned warehouse. |
+| **Write scope** | None |
+| **Create scope** | None |
+| **Access restrictions** | Employees can only search bin locations within warehouses they are authorized to access. The system MUST prevent employees from selecting locations that are full or do not have sufficient remaining capacity. |
+| **UI scope** | Employees can view available bin locations, maximum capacity, current occupied capacity, and remaining capacity for their authorized warehouse. |
+| **Implementation** | Warehouse access restrictions and capacity calculations MUST be enforced by the backend API. The system MUST retrieve current inventory information when determining available bin locations. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/warehouses/:warehouseId/bin-locations` | Yes | Retrieve bin locations within a warehouse, including their capacity and current inventory quantities. |
+| GET | `/api/warehouses/:warehouseId/bin-locations/available` | Yes | Identify empty or available bin locations that have sufficient capacity for a specified product quantity. |
+| GET | `/api/bin-locations/:id/capacity` | Yes | Retrieve the maximum capacity, occupied capacity, and remaining capacity of a specific bin location. |
 
-**Request Body:**
+**Request Parameters:**
 
-```json
-{
-  "field": "example"
-}
+For searching available bin locations:
+
+```text
+GET /api/warehouses/1/bin-locations/available?
 ```
+
+- `quantity`: Number of product cases that need to be stored.
+- `bin`: Optional bin filter.
+- `slot`: Optional slot filter.
 
 **Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "warehouseId": 1,
+  "binLocations": [
+    {
+      "binLocationId": 10,
+      "bin": "A",
+      "slot": "01",
+      "capacity": 100,
+      "occupiedCapacity": 60,
+      "remainingCapacity": 40,
+      "available": true
+    },
+    {
+      "binLocationId": 11,
+      "bin": "A",
+      "slot": "02",
+      "capacity": 100,
+      "occupiedCapacity": 100,
+      "remainingCapacity": 0,
+      "available": false
+    }
+  ]
+}
+```
+
+**Capacity Response:**
+
+```json
+{
+  "binLocationId": 10,
+  "warehouseId": 1,
+  "bin": "A",
+  "slot": "01",
+  "capacity": 100,
+  "occupiedCapacity": 60,
+  "remainingCapacity": 40
 }
 ```
 
@@ -182,36 +221,74 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid warehouse, quantity, bin, or slot search parameters. |
+| 401 | User is unauthenticated. |
+| 403 | User is not authorized to access the selected warehouse. |
+| 404 | Warehouse or bin location cannot be found. |
+| 409 | No suitable bin locations have sufficient remaining capacity. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Find Empty Slot] — Route: `/inventory/find-slot`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to search for empty or available bin locations and check whether a bin has enough remaining capacity for products being put away.
+- **Display:**
+  - Warehouse ID
+  - Bin Location ID
+  - Bin
+  - Slot
+  - Maximum Capacity
+  - Current Occupied Capacity
+  - Remaining Capacity
+  - Availability Status
+- **Primary actions:**
+  - Search Bin Locations
+  - Check Capacity
+  - Filter Locations
+  - Select Available Location
+  - Continue to Put Away Products
+- **Input fields:**
+  - Warehouse selection
+  - Product quantity to be stored
+  - Bin filter
+  - Slot filter
+- **Dialogs:**
+  - Notification when no suitable bin locations are available.
+  - Warning when a selected bin location does not have sufficient remaining capacity.
+- **Empty state:** "No suitable bin locations are available for the requested quantity."
+- **Loading state:** Display a loading indicator while retrieving bin locations and calculating available capacity.
+- **Error state:** Display an error message identifying invalid search information, unavailable bin locations, or unauthorized warehouse access. Allow employees to correct the search information and try again.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Warehouse Employees can view bin locations within their authorized warehouse.
+- [ ] The system identifies available bin locations that are not currently assigned to inventory.
+- [ ] The system displays the maximum storage capacity of each bin location.
+- [ ] The system calculates the current occupied capacity of each bin location using associated inventory records.
+- [ ] The system calculates the remaining available capacity of each bin location.
+- [ ] Employees can determine whether a bin location has sufficient remaining capacity for a requested product quantity.
+- [ ] Employees can filter bin locations by warehouse, bin, and slot.
+- [ ] The system identifies bin locations that have reached maximum capacity.
+- [ ] The system prevents employees from selecting locations that cannot accommodate the requested quantity.
+- [ ] The system notifies employees when no suitable bin locations are available.
+- [ ] The system prevents unauthorized access to bin locations outside an employee's assigned warehouse.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Validation and error handling are implemented.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, editing, or deleting product information (Feature 4).
+- Creating, editing, or deleting warehouse information (Feature 2).
+- Maintaining inventory records and quantities (Feature 3).
+- Assigning products to storage locations and recording put-away confirmations (Feature 11).
+- Receiving supplier orders and recording damaged products (Feature 10).
+- Creating or submitting supplier orders (Features 7 and 9).
+- Managing customer orders or customer information.
+- Managing suppliers or supplier information.
+- Managing delivery routes, trucks, or drivers.
+- Automatically rearranging products or optimizing warehouse layouts.
+- Automatically reserving bin locations for products.
+- Managing employee accounts and permissions outside of warehouse access authorization.

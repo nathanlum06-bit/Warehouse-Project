@@ -178,26 +178,44 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Company Admins can view customer orders created by the company. |
+| **Write scope** | Authorized Company Admins can update existing customer orders. |
+| **Create scope** | Authorized Company Admins can create new customer orders for the company. |
+| **Access restrictions** | Only authenticated and authorized Company Admins can create, update, or delete customer orders. Customer orders must reference a valid Company ID, Customer ID, and Warehouse ID. Each customer order line must reference a valid product SKU. |
+| **UI scope** | Company Admins can view and maintain all customer order information defined by FR-003 and FR-004, including order details, customer information, warehouse information, bill of lading, order total, and associated customer order lines. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing customer order information to be created, updated, or deleted. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/customer-orders` | Yes | Retrieve customer orders created by the company. |
+| `GET` | `/api/customer-orders/:id` | Yes | Retrieve a specific customer order and its associated order lines. |
+| `POST` | `/api/customer-orders` | Yes | Create a new customer order with its associated order lines. |
+| `PUT` | `/api/customer-orders/:id` | Yes | Update an existing customer order and its associated order lines. |
+| `DELETE` | `/api/customer-orders/:id` | Yes | Delete a customer order that has not been accepted by the company. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "companyId": 1,
+  "customerId": 1,
+  "orderDate": "2026-11-22",
+  "poNumber": "PO-1001",
+  "authorizedBy": "Company Admin",
+  "warehouseId": 1,
+  "billOfLading": "BOL-1001",
+  "status": "Pending",
+  "orderLines": [
+    {
+      "sku": "SKU-234",
+      "description": "Kettle Cooked Potato Chips",
+      "cases": 10,
+      "price": 25.00,
+      "productTotal": 250.00
+    }
+  ]
 }
 ```
 
@@ -205,8 +223,26 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "orderId": 1,
+  "companyId": 1,
+  "customerId": 1,
+  "orderDate": "2026-11-22",
+  "poNumber": "PO-1001",
+  "authorizedBy": "Company Admin",
+  "orderTotal": 250.00,
+  "warehouseId": 1,
+  "billOfLading": "BOL-1001",
+  "status": "Pending",
+  "orderLines": [
+    {
+      "orderId": 1,
+      "sku": "SKU-234",
+      "description": "Kettle Cooked Potato Chips",
+      "cases": 10,
+      "price": 25.00,
+      "productTotal": 250.00
+    }
+  ]
 }
 ```
 
@@ -214,36 +250,63 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| `400` | Required information is missing or customer order information is invalid. |
+| `401` | User is not authenticated. |
+| `403` | User is authenticated but is not authorized as a Company Admin. |
+| `404` | Customer order, customer, product, or warehouse does not exist. |
+| `409` | Customer order cannot be deleted because it has already been accepted by the company. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Customer Order Form Maintenance] — Route: `/customer-orders`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Company Admin to view, create, update, and delete customer orders.
+- **Display:** Order ID, Company ID, Customer ID, Customer Number, Order Date, P.O. Number, Authorized By, Order Total, Warehouse ID, Bill of Lading, Status, and associated customer order lines.
+- **Customer order line display:** SKU, Description, Cases, Price, and Product Total.
+- **Primary actions:** **Add Customer Order**, **Edit Customer Order**, and **Delete Customer Order**.
+- **Input fields:** Customer ID, Order Date, P.O. Number, Authorized By, Warehouse ID, Bill of Lading, and customer order line information, including SKU, Description, Cases, and Price.
+- **Dialogs:** Confirmation dialog before deleting a customer order.
+- **Empty state:** "No customer orders have been created."
+- **Loading state:** Display a loading indicator while customer order information is being retrieved, saved, or deleted.
+- **Error state:** Display an error message when customer order information is invalid, cannot be saved, or cannot be deleted because the order has already been accepted by the company.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a new customer order.
+- [ ] Authorized Company Admin can view customer order information.
+- [ ] Authorized Company Admin can update existing customer orders.
+- [ ] Authorized Company Admin can delete a customer order that has not been accepted by the company.
+- [ ] Customer order deletion is prevented after the order has been accepted by the company.
+- [ ] Delete confirmation is required before deleting a customer order.
+- [ ] A customer order can contain multiple customer order lines.
+- [ ] Each customer order must reference a valid customer and warehouse.
+- [ ] Each customer order line must reference a valid product SKU.
+- [ ] Required customer order fields are validated before saving.
+- [ ] Cases must be greater than 0.
+- [ ] Price cannot be negative.
+- [ ] Product Total is calculated using Cases multiplied by Price.
+- [ ] Order Total is calculated using the sum of all Product Total values.
+- [ ] P.O. Number must be unique.
+- [ ] Invalid customer order information is not saved.
+- [ ] Appropriate error messages are displayed for invalid or empty required fields.
+- [ ] Unauthorized users cannot create, update, or delete customer orders.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Customer Order Form Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing customer information.
+- Managing product information.
+- Managing supplier information.
+- Managing supplier orders.
+- Managing warehouse information.
+- Managing inventory records or inventory quantities.
+- Automatically accepting or rejecting customer orders.
+- Automatically generating delivery routes.
+- Managing delivery trucks or drivers.
+- Processing customer payments.
+- Managing customer invoices.
+- Automatically updating inventory quantities when orders are created.
+- Managing employee or user accounts.

@@ -158,26 +158,38 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view supplier orders associated with their assigned warehouse. |
+| **Write scope** | Authorized Warehouse Employees can enter and update receiving information for supplier orders associated with their assigned warehouse. |
+| **Create scope** | Authorized Warehouse Employees can create and save receiving information for existing supplier orders. |
+| **Access restrictions** | Employees cannot access or modify supplier orders belonging to warehouses they are not authorized to access. Receiving quantities must be nonnegative, damaged quantities cannot exceed received quantities, and received cases cannot exceed ordered cases unless an authorized exception is permitted. |
+| **UI scope** | Employees can view supplier order information and product lines for warehouses they are authorized to access. |
+| **Implementation** | Access rules MUST be enforced by the backend API. The system MUST verify the employee's warehouse authorization before retrieving or modifying supplier order receiving information. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/supplier-orders/receiving` | Yes | Search for existing supplier orders using OrderID, PONumber, or BOL. |
+| GET | `/api/supplier-orders/:id/receiving` | Yes | Retrieve supplier order information, product lines, and existing receiving information. |
+| PUT | `/api/supplier-orders/:id/receiving` | Yes | Save receiving quantities, damaged quantities, receiving date, and receiving status. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "receivedDate": "2026-11-22",
+  "orderLines": [
+    {
+      "sku": "SKU-001",
+      "casesReceived": 10,
+      "casesDamaged": 2
+    },
+    {
+      "sku": "SKU-002",
+      "casesReceived": 5,
+      "casesDamaged": 0
+    }
+  ]
 }
 ```
 
@@ -185,8 +197,29 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "orderId": 1,
+  "poNumber": "PO-1001",
+  "bol": "BOL-1001",
+  "receivedDate": "2026-11-22",
+  "receivingStatus": "Partially Received",
+  "orderLines": [
+    {
+      "sku": "SKU-001",
+      "description": "Example Product",
+      "casesOrdered": 12,
+      "casesReceived": 10,
+      "casesDamaged": 2,
+      "acceptedCases": 8
+    },
+    {
+      "sku": "SKU-002",
+      "description": "Another Product",
+      "casesOrdered": 5,
+      "casesReceived": 5,
+      "casesDamaged": 0,
+      "acceptedCases": 5
+    }
+  ]
 }
 ```
 
@@ -194,36 +227,87 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid receiving quantities, negative values, damaged cases exceeding received cases, or received cases exceeding the ordered amount without an authorized exception. |
+| 401 | User is unauthenticated. |
+| 403 | User is not authorized to access the warehouse or receive the supplier order. |
+| 404 | Supplier order, product line, or associated inventory record cannot be found. |
+| 409 | Receiving information conflicts with the current order or inventory state. |
+
+**Implementation Notes:**
+
+- Receiving status MUST be determined by comparing the total cases received against the cases ordered for each supplier order line.
+- Accepted cases MUST be calculated as `CasesReceived - CasesDamaged`.
+- Inventory MUST only increase by the accepted quantity. The accepted cases MUST be converted into inventory units using the associated inventory record's case quantity.
+- The system MUST prevent duplicate inventory updates when previously saved receiving information is edited or submitted again.
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Receive Supplier Order] — Route: `/supplier-orders/receive`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to search for supplier orders, verify received products, record received and damaged cases, and update warehouse inventory.
+- **Display:**
+  - Supplier Order ID
+  - Supplier Name
+  - Company
+  - Warehouse
+  - Order Date
+  - P.O. Number
+  - Bill of Lading
+  - Order Total
+  - Receiving Status
+  - Received Date
+  - Product line information, including SKU, Description, Expected Cases, Price, and Product Total
+  - Cases Received, Cases Damaged, and Accepted Cases for each product line
+- **Primary actions:**
+  - Search Supplier Order
+  - View Order
+  - Enter Receiving Information
+  - Confirm Receiving
+  - Save Receiving Information
+- **Input fields:**
+  - Order ID, P.O. Number, or Bill of Lading search field
+  - Received Date
+  - Cases Received for each supplier order line
+  - Cases Damaged for each supplier order line
+- **Dialogs:**
+  - Confirmation dialog before saving receiving information and updating inventory.
+  - Error dialog when receiving information is invalid or the supplier order cannot be found.
+- **Empty state:** "No supplier orders found. Check the search information and try again."
+- **Loading state:** Display a loading indicator while searching for supplier orders or retrieving order details.
+- **Error state:** Display an error message identifying invalid quantities, unauthorized access, missing records, or unsuccessful inventory updates. Allow employees to correct receiving information before saving again.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Warehouse Employees can search for supplier orders using OrderID, PONumber, or BOL.
+- [ ] The system displays supplier order information and all associated product lines.
+- [ ] Employees can enter the number of cases received for each supplier order line.
+- [ ] Employees can enter the number of damaged cases for each supplier order line.
+- [ ] Received quantities and damaged quantities cannot be negative.
+- [ ] Damaged quantities cannot exceed total received quantities.
+- [ ] Received cases cannot exceed ordered cases unless an authorized exception is permitted.
+- [ ] The system determines the receiving status as Pending, Partially Received, or Fully Received.
+- [ ] The system records the date the supplier order is received.
+- [ ] Employees can review and confirm receiving information before saving.
+- [ ] Inventory quantities are updated using accepted cases only, excluding damaged cases.
+- [ ] Inventory updates correctly reflect the received products and quantities.
+- [ ] Receiving information and inventory updates are saved consistently.
+- [ ] Invalid or incomplete receiving information prevents inventory updates.
+- [ ] Unauthorized users cannot retrieve or modify receiving information.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, editing, or deleting supplier information.
+- Creating or maintaining supplier order forms (Feature 7).
+- Creating and submitting supplier orders (Feature 9).
+- Maintaining product information.
+- Maintaining warehouse information.
+- Maintaining inventory records outside of receiving-related inventory updates (Feature 3).
+- Managing customer orders or customer information.
+- Managing supplier payments, invoices, or contracts.
+- Automatically sending receiving reports to suppliers.
+- Managing delivery routes, trucks, or drivers.
+- Managing employee accounts and permissions outside of receiving authorization.

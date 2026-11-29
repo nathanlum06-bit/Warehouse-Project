@@ -186,26 +186,47 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Company Admins can view supplier orders created by the company. |
+| **Write scope** | Authorized Company Admins can update existing supplier orders. |
+| **Create scope** | Authorized Company Admins can create new supplier orders for the company. |
+| **Access restrictions** | Only authenticated and authorized Company Admins can create, update, or delete supplier orders. Supplier orders must reference a valid Company ID, Supplier ID, and Warehouse ID. |
+| **UI scope** | Company Admins can view and maintain all supplier order information defined by FR-003 and FR-004, including order details, supplier information, receiving warehouse, bill of lading, status, and associated supplier order lines. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing supplier order information to be created, updated, or deleted. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/supplier-orders` | Yes | Retrieve supplier orders created by the company. |
+| `GET` | `/api/supplier-orders/:id` | Yes | Retrieve a specific supplier order and its associated order lines. |
+| `POST` | `/api/supplier-orders` | Yes | Create a new supplier order with its associated order lines. |
+| `PUT` | `/api/supplier-orders/:id` | Yes | Update an existing supplier order and its associated order lines. |
+| `DELETE` | `/api/supplier-orders/:id` | Yes | Delete a supplier order that has not been submitted to the supplier. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "companyId": 1,
+  "supplierId": 1,
+  "givenCompanyNumber": 12345,
+  "orderDate": "2026-11-22",
+  "poNumber": "PO-1001",
+  "authorizedBy": "Company Admin",
+  "warehouseId": 1,
+  "billOfLading": "BOL-1001",
+  "status": "Draft",
+  "orderLines": [
+    {
+      "sku": "SKU-234",
+      "description": "Kettle Cooked Potato Chips",
+      "cases": 10,
+      "price": 25.00,
+      "productTotal": 250.00,
+      "quantityOrdered": 120,
+      "quantityReceived": 0
+    }
+  ]
 }
 ```
 
@@ -213,8 +234,29 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "orderId": 1,
+  "companyId": 1,
+  "supplierId": 1,
+  "givenCompanyNumber": 12345,
+  "orderDate": "2026-11-22",
+  "poNumber": "PO-1001",
+  "authorizedBy": "Company Admin",
+  "orderTotal": 250.00,
+  "warehouseId": 1,
+  "billOfLading": "BOL-1001",
+  "status": "Draft",
+  "orderLines": [
+    {
+      "orderId": 1,
+      "sku": "SKU-234",
+      "description": "Kettle Cooked Potato Chips",
+      "cases": 10,
+      "price": 25.00,
+      "productTotal": 250.00,
+      "quantityOrdered": 120,
+      "quantityReceived": 0
+    }
+  ]
 }
 ```
 
@@ -222,36 +264,62 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or supplier order information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Company Admin. |
+| 404 | Supplier order, supplier, product, or warehouse does not exist. |
+| 409 | Supplier order cannot be deleted because it has already been submitted to the supplier. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Supplier Order Form Maintenance] — Route: `/supplier-orders`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Company Admin to view, create, update, and delete supplier orders.
+- **Display:** Order ID, Company ID, Supplier ID, Given Company Number, Order Date, P.O. Number, Authorized By, Order Total, Warehouse ID, Bill of Lading, Status, and associated supplier order lines.
+- **Supplier order line display:** SKU, Description, Cases, Price, Product Total, Quantity Ordered, and Quantity Received.
+- **Primary actions:** **Add Supplier Order**, **Edit Supplier Order**, and **Delete Supplier Order**.
+- **Input fields:** Supplier ID, Given Company Number, Order Date, P.O. Number, Authorized By, Warehouse ID, Bill of Lading, and supplier order line information, including SKU, Description, Cases, Price, Quantity Ordered, and Quantity Received.
+- **Dialogs:** Confirmation dialog before deleting a supplier order.
+- **Empty state:** "No supplier orders have been created."
+- **Loading state:** Display a loading indicator while supplier order information is being retrieved, saved, or deleted.
+- **Error state:** Display an error message when supplier order information is invalid, cannot be saved, or cannot be deleted because the order has already been submitted to the supplier.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a new supplier order.
+- [ ] Authorized Company Admin can view supplier order information.
+- [ ] Authorized Company Admin can update existing supplier orders.
+- [ ] Authorized Company Admin can delete a supplier order that has not been submitted to the supplier.
+- [ ] Supplier order deletion is prevented after the order has been submitted to the supplier.
+- [ ] Delete confirmation is required before deleting a supplier order.
+- [ ] A supplier order can contain multiple supplier order lines.
+- [ ] Each supplier order line must reference a valid product SKU.
+- [ ] Required supplier order fields are validated before saving.
+- [ ] Cases must be greater than 0.
+- [ ] Price cannot be negative.
+- [ ] Product Total is calculated using Cases multiplied by Price.
+- [ ] Order Total is calculated using the sum of all Product Total values.
+- [ ] Quantity Ordered and Quantity Received are validated before saving.
+- [ ] Invalid supplier order information is not saved.
+- [ ] Appropriate error messages are displayed for invalid or empty required fields.
+- [ ] Unauthorized users cannot create, update, or delete supplier orders.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Supplier Order Form Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing supplier information.
+- Managing product information.
+- Managing warehouse information.
+- Managing customer information.
+- Managing customer orders.
+- Managing inventory records outside of supplier order receiving.
+- Automatically submitting supplier orders to suppliers.
+- Processing supplier payments.
+- Managing supplier invoices.
+- Managing delivery routes or trucks.
+- Automatically creating supplier orders based on inventory levels.
+- Managing supplier contracts.
+- Managing employee or user accounts.

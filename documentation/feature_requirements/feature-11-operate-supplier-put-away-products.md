@@ -36,7 +36,7 @@
 - **FR-001:** System MUST allow authorized warehouse employees to search for products using ProductID, SKU, ProductUPC, or CaseUPC.
 - **FR-002:** System MUST display product information, including ProductName, SKU, ProductUPC, CaseUPC, and Description.
 - **FR-003:** System MUST allow warehouse employees to view available storage locations within a warehouse.
-- **FR-004:** System MUST display storage location information, including WarehouseID, Aisle, Shelf, and Bin.
+- **FR-004:** System MUST display storage location information, including LocationID, WarehouseID, Aisle, Shelf, and Bin.
 - **FR-005:** System MUST allow warehouse employees to assign a product to a designated storage location.
 - **FR-006:** System MUST allow warehouse employees to record the quantity of products placed in a storage location.
 - **FR-007:** System MUST record the date and time when a product's storage location is assigned or updated.
@@ -77,8 +77,10 @@
 | ProductLocation | ProductLocationID | Integer | Primary Key, Unique Identifier, Required |
 | ProductLocation | ProductID | Integer | Foreign Key, Required, References Product |
 | ProductLocation | LocationID | Integer | Foreign Key, Required, References WarehouseLocation |
-| ProductLocation | Quantity | Integer | Required, Must be 0 or greater |
-| ProductLocation | LastUpdated | DateTime | Records the last location update |
+| ProductLocation | Quantity | Integer | Required, Must be 0 or greater. Represents the quantity of the product stored at this specific location. |
+| ProductLocation | LastUpdated | DateTime | Required, Records the date and time the product's location or quantity was last updated. |
+| ProductLocation | Confirmed | Boolean | Required, Indicates whether a Warehouse Employee has confirmed that the product was placed in its assigned location. Defaults to false. |
+| ProductLocation | ConfirmedAt | DateTime | Optional, Records the date and time the product's storage location was confirmed. |
 | WarehouseLocation | LocationID | Integer | Primary Key, Unique Identifier, Required |
 | WarehouseLocation | WarehouseID | Integer | Foreign Key, Required, References Warehouse |
 | WarehouseLocation | Aisle | String | Required, Identifies the warehouse aisle |
@@ -152,26 +154,48 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view products and storage locations within their assigned warehouse. |
+| **Write scope** | Authorized Warehouse Employees can update product storage locations, quantities, and location confirmation information within their assigned warehouse. |
+| **Create scope** | Authorized Warehouse Employees can create ProductLocation records to assign products to storage locations. |
+| **Access restrictions** | Employees cannot assign products to locations belonging to a different warehouse. Product quantities cannot be negative, and assigned products and storage locations must exist. |
+| **UI scope** | Employees can view product information, available storage locations, assigned quantities, and current product locations for warehouses they are authorized to access. |
+| **Implementation** | Access rules MUST be enforced by the backend API. The system MUST verify warehouse authorization and validate that the selected WarehouseLocation belongs to the selected warehouse before saving changes. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/products/search` | Yes | Search for products using ProductID, SKU, ProductUPC, or CaseUPC. |
+| GET | `/api/warehouses/:warehouseId/locations` | Yes | Retrieve available storage locations within a selected warehouse. |
+| GET | `/api/products/:productId/locations` | Yes | Retrieve the storage locations and quantities currently assigned to a product. |
+| POST | `/api/product-locations` | Yes | Assign a product to a storage location and record its quantity. |
+| PUT | `/api/product-locations/:id` | Yes | Update a product's assigned storage location or quantity. |
+| PUT | `/api/product-locations/:id/confirm` | Yes | Confirm that a product has been placed in its assigned storage location. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "productId": 1,
+  "locationId": 10,
+  "quantity": 50
+}
+```
+
+**Update Request Body:**
+
+```json
+{
+  "locationId": 12,
+  "quantity": 50
+}
+```
+
+**Confirmation Request Body:**
+
+```json
+{
+  "confirmed": true
 }
 ```
 
@@ -179,8 +203,19 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "productLocationId": 1,
+  "productId": 1,
+  "productName": "Chocolate Chip Cookies",
+  "sku": "SKU-008",
+  "locationId": 10,
+  "warehouseId": 1,
+  "aisle": "A",
+  "shelf": "2",
+  "bin": "B-04",
+  "quantity": 50,
+  "lastUpdated": "2026-11-28T14:30:00",
+  "confirmed": true,
+  "confirmedAt": "2026-11-28T14:35:00"
 }
 ```
 
@@ -188,36 +223,84 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid product, storage location, or negative quantity. |
+| 401 | User is unauthenticated. |
+| 403 | User is not authorized to access the selected warehouse. |
+| 404 | Product, storage location, or ProductLocation record cannot be found. |
+| 409 | Storage location does not belong to the selected warehouse or the assignment conflicts with existing data. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Put Away Products] — Route: `/inventory/put-away`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to search for products, view available warehouse storage locations, assign products to locations, confirm placement, and update product locations when products are moved.
+- **Display:**
+  - Product ID
+  - Product Name
+  - SKU
+  - Product UPC
+  - Case UPC
+  - Description
+  - Warehouse ID
+  - Available storage locations
+  - Aisle
+  - Shelf
+  - Bin
+  - Current assigned quantity
+  - Last updated date and time
+  - Confirmation status
+- **Primary actions:**
+  - Search Product
+  - View Product Locations
+  - Assign Storage Location
+  - Update Storage Location
+  - Confirm Product Placement
+  - Save Changes
+- **Input fields:**
+  - Product ID, SKU, Product UPC, or Case UPC search field
+  - Warehouse selection
+  - Storage Location selection
+  - Quantity
+- **Dialogs:**
+  - Confirmation dialog before saving a new storage location assignment or moving a product.
+  - Confirmation dialog when verifying that a product has been placed in its assigned location.
+  - Error dialog when a product, storage location, or quantity is invalid.
+- **Empty state:** "No products or storage locations found. Check the search information and try again."
+- **Loading state:** Display a loading indicator while searching for products or retrieving available storage locations.
+- **Error state:** Display an error message identifying invalid product information, unavailable storage locations, unauthorized warehouse access, or invalid quantities. Allow employees to correct the information before trying again.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Warehouse Employees can search for products using ProductID, SKU, ProductUPC, or CaseUPC.
+- [ ] The system displays the required product information.
+- [ ] Employees can view available storage locations within an authorized warehouse.
+- [ ] The system displays WarehouseID, Aisle, Shelf, and Bin for each storage location.
+- [ ] Employees can assign products to designated storage locations.
+- [ ] Employees can record the quantity of products placed in each storage location.
+- [ ] The system records the date and time when a product's storage location is assigned or updated.
+- [ ] Employees can confirm that a product has been placed in its assigned storage location.
+- [ ] The system records the date and time of location confirmation.
+- [ ] Employees can update a product's assigned storage location when the product is moved.
+- [ ] Product quantities and storage locations remain accurate after assignments and moves.
+- [ ] The system prevents negative product quantities.
+- [ ] The system verifies that assigned storage locations belong to the selected warehouse.
+- [ ] Invalid product or location information prevents changes from being saved.
+- [ ] Unauthorized employees cannot access or modify storage locations outside their assigned warehouse.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, editing, or deleting product information (Feature 4).
+- Creating, editing, or deleting warehouse information (Feature 2).
+- Maintaining inventory records outside of product location and quantity assignments (Feature 3).
+- Receiving supplier orders and recording damaged products (Feature 10).
+- Creating or submitting supplier orders (Features 7 and 9).
+- Managing customer orders or customer information.
+- Managing suppliers or supplier information.
+- Managing delivery routes, trucks, or drivers.
+- Managing employee accounts and permissions outside of warehouse access authorization.
+- Automated product picking, packing, or shipment processing.
+- Automated warehouse layout optimization or storage location recommendations.
