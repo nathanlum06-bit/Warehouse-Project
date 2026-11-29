@@ -26,8 +26,8 @@
 ### US-22.3: Delivery Exception
 
 **As a** Company Admin  
-**I want to** know which customer deliveries do not match what was shipped  
-**So that** I can troubleshoot the discrepancy.
+**I want to** know when an error occurs during a customer delivery  
+**So that** I can investigate and troubleshoot the issue.
 
 ### US-22.4: Supply Exception
 
@@ -50,10 +50,10 @@
 - **FR-003:** System MUST display the product name, SKU, and current inventory quantity for products identified as out of stock.
 - **FR-004:** System MUST identify the supplier associated with a product when reporting a supplier exception.
 - **FR-005:** System MUST allow Company Admins to view supplier exceptions for products whose supplier information indicates that the supplier is no longer providing the product.
-- **FR-006:** System MUST identify customer delivery exceptions by comparing the products and quantities shipped with the products and quantities delivered.
-- **FR-007:** System MUST identify discrepancies between the products and quantities shipped and the products and quantities delivered.
-- **FR-008:** System MUST display the shipment and delivery information associated with a customer delivery exception.
-- **FR-009:** System MUST compare the quantity of products ordered from a supplier with the quantity of products received.
+- **FR-006:** System MUST record customer delivery errors when they occur.
+- **FR-007:** System MUST associate each delivery error with its corresponding shipment and delivery, when available.
+- **FR-008:** System MUST display relevant shipment and delivery information associated with each reported error.
+- **FR-009:** System MUST allow Company Admins to view recorded customer delivery errors.
 - **FR-010:** System MUST identify supplier deliveries where the quantity received does not match the quantity ordered.
 - **FR-011:** System MUST display the supplier order information associated with a supply exception.
 - **FR-012:** System MUST allow Company Admins to view the quantities of products shipped during a specified month.
@@ -126,6 +126,16 @@
 | Delivery | DeliveryStatus | String | Required, Indicates the delivery status (Pending, Delivered, Confirmed) |
 | Delivery | DeliveryDate | DateTime | Nullable until the order is delivered; records when delivery occurs |
 
+### DeliveryException
+
+| Entity | Attribute | Type | Constraints / Notes |
+|---|---|---|---|
+| DeliveryException | DeliveryExceptionID | Integer | Primary Key, Unique Identifier, Required |
+| DeliveryException | ShipmentID | Integer | Foreign Key, Required, References Shipment |
+| DeliveryException | DeliveryID | Integer | Foreign Key, Nullable, References Delivery |
+| DeliveryException | ErrorDescription | String | Required, Describes the delivery error |
+| DeliveryException | ErrorDate | DateTime | Required, Records when the error occurred |
+
 ---
 
 ## Gherkin AC
@@ -164,19 +174,20 @@
 
 ### US-22.3: Delivery Exception
 
-#### Scenario: Identify Delivery Exception (happy path)
+#### Scenario: Record Delivery Error (happy path)
 
-- **Given** that a customer delivery does not match what was shipped
-- **When** a Company Admin views the delivery exception report
-- **Then** the system identifies the delivery exception
-- **And** the system displays the shipment and delivery information associated with the exception
+- **Given** that an error occurs during a customer delivery
+- **When** the delivery workflow records the error
+- **Then** the system records the delivery error
+- **And** the system records when the error occurred
+- **And** the system associates the error with the corresponding shipment and delivery when available
 
 #### Scenario: No Delivery Exceptions (failure / edge case)
 
-- **Given** that all customer deliveries match what was shipped
+- **Given** that no customer delivery errors have been recorded
 - **When** a Company Admin views the delivery exception report
-- **Then** the system indicates that there are no delivery exceptions
-- **And** the delivery quality must be double-checked by a human on case by case basis
+- **Then** the system indicates that there are no recorded delivery errors
+- **And** the delivery records must be double-checked by a human on a case by case basis
 
 ### US-22.4: Supply Exception
 
@@ -216,35 +227,103 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Company Admins can view exception reports and monthly product quantity reports for their company. |
+| **Write scope** | None |
+| **Create scope** | None |
+| **Access restrictions** | Only authenticated Company Admins can access these reports. Reports must be restricted to the authorized company. |
+| **UI scope** | Company Admins can view out-of-stock products, supplier exceptions, delivery errors, supply exceptions, and monthly product quantities. |
+| **Implementation** | Enforce authorization and company-level access on the backend. Generate reports using the existing inventory, product, supplier, supplier order, shipment, delivery, and customer order data. Retrieve recorded delivery errors for the delivery exception report. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/reports/inventory-exceptions` | Yes | Retrieve products with zero current inventory. |
+| GET | `/api/reports/supplier-exceptions` | Yes | Retrieve products whose supplier information indicates that the supplier no longer provides them. |
+| GET | `/api/reports/delivery-exceptions` | Yes | Retrieve recorded customer delivery errors. |
+| GET | `/api/reports/supply-exceptions` | Yes | Retrieve supplier orders where received quantities do not match ordered quantities. |
+| GET | `/api/reports/product-quantity?month=2026-11` | Yes | Retrieve product quantities shipped during the selected month. |
 
-**Request Body:**
+**Response — Inventory Exceptions:**
 
 ```json
 {
-  "field": "example"
+  "exceptions": [
+    {
+      "productId": 21,
+      "productName": "Twinkies",
+      "sku": "TWK-001",
+      "currentQuantity": 0
+    }
+  ]
 }
 ```
 
-**Response:**
+**Response — Supplier Exceptions:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "exceptions": [
+    {
+      "productId": 21,
+      "productName": "Twinkies",
+      "sku": "TWK-001",
+      "supplierId": 7,
+      "supplierName": "Example Supplier"
+    }
+  ]
+}
+```
+
+**Response — Delivery Exceptions:**
+
+```json
+{
+  "exceptions": [
+    {
+      "deliveryExceptionId": 1,
+      "shipmentId": 15,
+      "deliveryId": 22,
+      "errorDescription": "Delivery confirmation could not be recorded.",
+      "errorDate": "2026-11-20T14:30:00"
+    }
+  ]
+}
+```
+
+**Response — Supply Exceptions:**
+
+```json
+{
+  "exceptions": [
+    {
+      "orderId": 34,
+      "supplierId": 7,
+      "supplierName": "Example Supplier",
+      "lines": [
+        {
+          "sku": "TWK-001",
+          "quantityOrdered": 10,
+          "quantityReceived": 8
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Response — Product Quantity:**
+
+```json
+{
+  "month": "2026-11",
+  "products": [
+    {
+      "productName": "Twinkies",
+      "sku": "TWK-001",
+      "quantityShipped": 125
+    }
+  ]
 }
 ```
 
@@ -252,22 +331,38 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid report parameters, such as an invalid month. |
+| 401 | User is unauthenticated. |
+| 403 | User is not authorized to access the reports. |
+| 500 | Report cannot be generated. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Exception Reports] — Route: `/reports/exceptions`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allow Company Admins to view inventory, supplier, delivery, and supply exceptions.
+- **Display:** 
+  - Out-of-stock products: product name, SKU, and current quantity.
+  - Supplier exceptions: supplier and associated product information.
+  - Delivery exceptions: error description, error date, shipment information, and delivery information when available.
+  - Supply exceptions: supplier order information, products, quantities ordered, and quantities received.
+- **Primary actions:** View and refresh exception reports.
+- **Input fields:** None.
+- **Dialogs:** None.
+- **Empty state:** Display a message indicating that no exceptions were found for the selected report. Remind the Company Admin that the results should be double-checked by a human on a case-by-case basis.
+- **Loading state:** Display a loading indicator while reports are generated.
+- **Error state:** Display an error message when an exception report cannot be generated.
+
+### [View: Product Quantity Report] — Route: `/reports/product-quantity`
+
+- **Purpose:** Allow Company Admins to view product quantities shipped during a selected month.
+- **Display:** Product name, SKU, and quantity shipped during the selected month.
+- **Primary actions:** Select a month and view the report.
+- **Input fields:** Month.
+- **Dialogs:** None.
+- **Empty state:** "No products were shipped during the selected month." Remind the Company Admin that the results should be double-checked by a human on a case-by-case basis.
+- **Loading state:** Display a loading indicator while the report is generated.
+- **Error state:** Display an error message when the report cannot be generated.
 
 ## Definition of Done
 
@@ -282,6 +377,15 @@
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Modifying inventory quantities or inventory records.
+- Creating or modifying supplier records.
+- Creating or modifying supplier orders.
+- Creating or modifying customer orders.
+- Creating or modifying shipments and deliveries.
+- Resolving reported exceptions.
+- Automatically reordering out-of-stock products.
+- Finding replacement suppliers.
+- Correcting supplier delivery discrepancies.
+- Modifying product quantities based on monthly reports.
+- Recording delivery errors within Feature 22; this is handled by Feature 18.
+- Reports for users other than Company Admins.

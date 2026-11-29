@@ -108,7 +108,7 @@
 | Shipment | ConfirmedBy | String | Nullable, Identifies the warehouse employee who confirmed the shipment |
 | Shipment | ConfirmationDate | DateTime | Nullable, Records when the shipment was confirmed |
 | Shipment | CustomerNotificationDate | DateTime | Nullable, Records when shipment confirmation was sent to the customer |
-| Shipment | TrackingNumber | String | Required, Identifies the shipment using the carrier's tracking number |
+| Shipment | TrackingNumber | String | Nullable, Identifies the shipment using the carrier's tracking number |
 
 ---
 
@@ -170,35 +170,55 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view customer orders ready for shipment and their associated shipment records. |
+| **Write scope** | Authorized Warehouse Employees can update shipment information, confirm shipments, and record shipment tracking information. |
+| **Create scope** | Authorized Warehouse Employees can create shipment records associated with customer orders. |
+| **Access restrictions** | Employees can only access customer orders and shipment records associated with their assigned warehouse. Orders must be picked and packaged before shipment can be initiated. |
+| **UI scope** | Employees can view customer order details, customer shipping information, shipment status, shipment date, confirmation information, and tracking number. Customers can receive shipment confirmation information for their orders. |
+| **Implementation** | Backend authorization and warehouse access checks enforce these restrictions. Shipment operations must verify that the associated customer order is ready for shipment. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/customer-orders/ready-for-shipment` | Yes | Retrieve customer orders that have been picked and packaged. |
+| GET | `/api/shipments/:shipmentId` | Yes | Retrieve shipment details associated with a customer order. |
+| POST | `/api/shipments` | Yes | Create a shipment record for a packaged customer order. |
+| PUT | `/api/shipments/:shipmentId/confirm` | Yes | Confirm a shipment and record the confirming employee and confirmation date. |
+| PUT | `/api/shipments/:shipmentId/tracking` | Yes | Record or update the shipment tracking number. |
+| POST | `/api/shipments/:shipmentId/notify-customer` | Yes | Send shipment confirmation to the customer and record the notification date. |
 
 **Request Body:**
 
+Example shipment creation request:
+
 ```json
 {
-  "field": "example"
+  "orderId": 1,
+  "trackingNumber": "TRACK123456"
 }
+```
+
+Example shipment confirmation request:
+
+```json
+{}
 ```
 
 **Response:**
 
+Example shipment response:
+
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "shipmentId": 1,
+  "orderId": 1,
+  "shipmentStatus": "Shipped",
+  "shipmentDate": "2026-11-22T14:30:00",
+  "confirmedBy": null,
+  "confirmationDate": null,
+  "customerNotificationDate": null,
+  "trackingNumber": "TRACK123456"
 }
 ```
 
@@ -206,36 +226,62 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid shipment request, order not ready for shipment, or shipment has not occurred before confirmation. |
+| 401 | Unauthenticated. |
+| 403 | Employee does not have access to the requested warehouse or order. |
+| 404 | Customer order or shipment record not found. |
+| 409 | Shipment record already exists for the same shipment or duplicate shipment operation attempted. |
+| 500 | Shipment record could not be saved or shipment confirmation could not be completed. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Customer Order Shipping] — Route: `/customer-orders/ship`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to ship packaged customer orders, confirm shipments, and record shipment information.
+- **Display:** Customer name, shipping address, customer order details, products included in the order, shipment status, shipment date, confirming employee, confirmation date, customer notification date, and tracking number.
+- **Primary actions:** Select Customer Order, Ship Order, Confirm Shipment, Record Tracking Number, and Send Customer Confirmation.
+- **Input fields:** Customer order selection and shipment tracking number.
+- **Dialogs:** Confirmation dialog before initiating shipment and before sending shipment confirmation to the customer.
+- **Empty state:** "No customer orders are ready for shipment."
+- **Loading state:** Display a loading indicator while customer orders and shipment information are retrieved or shipment actions are processed.
+- **Error state:** Display an error message when an order is not ready for shipment, a shipment cannot be recorded, or shipment confirmation cannot be completed.
+- **Shipment state:** Display the current shipment status and shipment date.
+- **Confirmation state:** Display the employee who confirmed the shipment and the confirmation date.
+- **Customer notification state:** Display whether shipment confirmation has been sent and the recorded notification date.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
+- [ ] Warehouse Employees can select customer orders that are ready for shipment.
+- [ ] Customer name, shipping address, and products included in the order are displayed.
+- [ ] The system prevents shipping orders that have not been picked and packaged.
+- [ ] Employees can initiate shipment of a packaged customer order.
+- [ ] The system creates a shipment record associated with the correct customer order.
+- [ ] The system updates the shipment status when an order is shipped.
+- [ ] The shipment date and time are recorded.
+- [ ] Employees can confirm that a customer order has been shipped.
+- [ ] The system records the employee who confirmed the shipment.
+- [ ] The system records the date and time of shipment confirmation.
+- [ ] Shipment confirmation is available to the warehouse and customer.
+- [ ] Employees can send shipment confirmation to the customer.
+- [ ] The system records when shipment confirmation is sent.
+- [ ] Employees can record or retrieve a shipment tracking number when available.
+- [ ] Duplicate shipment records are prevented.
+- [ ] Employees are notified when a shipment cannot be recorded or confirmed.
+- [ ] Employees can retry recording a shipment after a failed attempt.
 - [ ] Data ownership and authorization are enforced.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
 - [ ] Validation and error handling are implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, editing, or deleting customer records.
+- Creating, editing, or deleting customer orders.
+- Finding products and checking inventory availability.
+- Picking, gathering, and packaging products.
+- Moving products between warehouse locations.
+- Delivery route planning and optimization.
+- Tracking the physical delivery progress beyond the shipment information and tracking number.
+- Recording customer receipt or delivery confirmation.

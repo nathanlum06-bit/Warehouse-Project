@@ -38,7 +38,7 @@
 - **FR-003:** System MUST display the customer order associated with the shipment, including the products and quantities being delivered.
 - **FR-004:** System MUST allow truck drivers to initiate the delivery of a customer order.
 - **FR-005:** System MUST create a delivery record associated with the corresponding shipment.
-- **FR-006:** System MUST maintain the delivery status of a customer order.
+- **FR-006:** System MUST maintain the delivery status of a customer delivery record.
 - **FR-007:** System MUST allow truck drivers to confirm when a customer order has been delivered.
 - **FR-008:** System MUST record the date and time when a customer order is delivered.
 - **FR-009:** System MUST record the truck driver who confirmed the delivery.
@@ -117,59 +117,87 @@
 | Delivery | ReceivedBy | String | Nullable, Identifies the customer representative who received the order |
 | Delivery | TrackingNumber | String | Optional, Identifies the delivery using the carrier's tracking number |
 
+### DeliveryException
+
+| Entity | Attribute | Type | Constraints / Notes |
+|---|---|---|---|
+| DeliveryException | DeliveryExceptionID | Integer | Primary Key, Unique Identifier, Required |
+| DeliveryException | ShipmentID | Integer | Foreign Key, Required, References Shipment |
+| DeliveryException | DeliveryID | Integer | Foreign Key, Nullable, References Delivery |
+| DeliveryException | ErrorDescription | String | Required, Describes the delivery error |
+| DeliveryException | ErrorDate | DateTime | Required, Records when the error occurred |
+
 ---
 
 ## Gherkin AC
 
-### US-18.1: Ship Customer Order
+### US-18.1: Deliver Customer Order
 
-#### Scenario: Successfully ship a customer order
+#### Scenario: Successfully deliver a customer order
 
-- **Given** a customer order has been picked and packaged
-- **When** a warehouse employee initiates the shipment
-- **Then** the system allows the customer order to be shipped
-- **And** connect the shipment with the correct customer order
+- **Given** a shipment is assigned to a truck driver for delivery
+- **When** the truck driver initiates the delivery
+- **Then** the system creates a delivery record associated with the correct shipment
+- **And** allows the truck driver to proceed with the delivery
 
-#### Scenario: Attempt to ship an order that is not ready
+#### Scenario: View customer order for delivery
 
-- **Given** a customer order has not been picked and packaged
-- **When** a warehouse employee attempts to ship the order
-- **Then** the system prevents the shipment
-- **And** throws an error to the employee that the order is not ready for shipment
+- **Given** a shipment is assigned to a truck driver
+- **When** the truck driver views the shipment
+- **Then** the system displays the customer store name, delivery address, and contact information
+- **And** displays the associated customer order, products, and quantities
 
-### US-18.2: Confirm Customer Shipment
+### US-18.2: Confirm Customer Delivery
 
-#### Scenario: Successfully confirm a customer shipment
+#### Scenario: Successfully confirm a customer delivery
 
-- **Given** a customer order has been shipped
-- **When** a warehouse employee confirms the shipment
-- **Then** the system updates the shipment status to Confirmed
-- **And** record the employee who confirmed the shipment
-- **And** record the date and time of confirmation
-- **And** make the shipment confirmation available to the customer and warehouse
+- **Given** a customer order has been delivered
+- **When** the truck driver confirms the delivery
+- **Then** the system updates the delivery status to Confirmed
+- **And** records the truck driver who confirmed the delivery
+- **And** records the delivery date and time
+- **And** records the confirmation date and time
+- **And** records the name of the customer representative who received the order
+- **And** makes the delivery confirmation information available to the warehouse
 
-#### Scenario: Attempt to confirm a shipment that has not occurred
+#### Scenario: Attempt to confirm a delivery that has not occurred
 
-- **Given** a customer order has not been shipped
-- **When** a warehouse employee attempts to confirm the shipment
+- **Given** a customer order has not been delivered
+- **When** the truck driver attempts to confirm the delivery
 - **Then** the system prevents the confirmation
-- **And** throws an error to employee that the order has not been shipped
+- **And** displays an error indicating that the order has not been delivered
 
-### US-18.3: Record Customer Shipment
+### US-18.3: Record Customer Delivery
 
-#### Scenario: Successfully record a customer shipment
+#### Scenario: Successfully record a customer delivery
 
-- **Given** a customer order has been shipped
-- **When** the system records the shipment
-- **Then** the system creates a shipment record associated with the correct customer order
-- **And** record the shipment date and time
+- **Given** a shipment is ready for delivery
+- **When** the system creates a delivery record
+- **Then** the system associates the delivery record with the correct shipment
+- **And** sets the delivery status to Pending
+- **And** leaves the delivery date null until the order is delivered
 
-#### Scenario: Failed shipment record
+#### Scenario: Successfully record delivery date and time
 
-- **Given** a customer order has been shipped
-- **When** the system fails to save the shipment record
-- **Then** the system MUST tell the warehouse employee that the shipment could not be recorded
-- **And** allow the employee to retry recording the shipment manually
+- **Given** a delivery record exists with a Pending status
+- **When** the truck driver marks the customer order as delivered
+- **Then** the system updates the delivery status to Delivered
+- **And** records the date and time when the order was delivered
+
+#### Scenario: Failed delivery record
+
+- **Given** a shipment is ready for delivery
+- **When** the system fails to save the delivery record
+- **Then** the system notifies the truck driver that the delivery could not be recorded
+- **And** notifies warehouse employees of the failure
+- **And** allows the truck driver to retry recording the delivery
+
+#### Scenario: Prevent duplicate delivery records
+
+- **Given** a shipment already has an associated delivery record
+- **When** the truck driver attempts to create another delivery record for the same shipment
+- **Then** the system prevents the duplicate delivery record
+- **And** displays an error indicating that a delivery record already exists
 
 ---
 
@@ -177,26 +205,39 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Truck Drivers can view shipments assigned to them for delivery. Warehouse Employees can view delivery records and confirmation information. |
+| **Write scope** | Truck Drivers can update delivery information and confirm deliveries assigned to them. |
+| **Create scope** | Truck Drivers can create delivery records associated with shipments assigned to them. |
+| **Access restrictions** | Truck Drivers cannot access or modify deliveries assigned to other drivers. A shipment cannot have more than one delivery record. |
+| **UI scope** | Truck Drivers see their assigned deliveries, customer information, delivery address, order products, quantities, and delivery status. Warehouse Employees can view delivery and confirmation information. |
+| **Implementation** | Enforce authentication, driver assignment, and warehouse access permissions through backend API authorization. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/deliveries/assigned` | Yes | Retrieve shipments assigned to the authenticated truck driver, organized according to the customer's assigned delivery route and schedule. |
+| GET | `/api/deliveries/:deliveryId` | Yes | Retrieve delivery details, customer information, shipment information, and associated order products. |
+| POST | `/api/deliveries` | Yes | Create a delivery record associated with an existing shipment. |
+| PUT | `/api/deliveries/:deliveryId/deliver` | Yes | Record that the customer order has been delivered and update its delivery status and date. |
+| PUT | `/api/deliveries/:deliveryId/confirm` | Yes | Confirm delivery and record the truck driver, confirmation date/time, and customer representative who received the order. |
 
 **Request Body:**
 
+Create delivery:
+
 ```json
 {
-  "field": "example"
+  "shipmentId": 1,
+  "trackingNumber": "TRACK123456" //Optional)
+}
+```
+
+Record delivery confirmation:
+
+```json
+{
+  "receivedBy": "Jason Hull"
 }
 ```
 
@@ -204,8 +245,14 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "deliveryId": 1,
+  "shipmentId": 1,
+  "deliveryStatus": "Confirmed",
+  "deliveryDate": "2026-11-22T14:30:00",
+  "confirmedBy": "Driver Name",
+  "confirmationDate": "2026-11-22T14:35:00",
+  "receivedBy": "Jason Hull",
+  "trackingNumber": "TRACK123456"
 }
 ```
 
@@ -213,22 +260,25 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid delivery information or invalid delivery status transition. |
+| 401 | Unauthenticated. |
+| 403 | Truck Driver is not assigned to the shipment or delivery. |
+| 404 | Shipment or delivery record not found. |
+| 409 | A delivery record already exists for the shipment, or delivery confirmation is not allowed in the current status. |
+| 500 | Delivery record could not be saved or confirmed. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Customer Deliveries] — Route: `/deliveries`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows Truck Drivers to view their assigned shipments and record customer deliveries according to their assigned delivery route and schedule.
+- **Display:** Customer store name, delivery address, contact information, assigned delivery route, delivery schedule, associated shipment, customer order, ordered products, product SKUs, case quantities, delivery status, delivery date, and tracking number when available.
+- **Primary actions:** View Delivery, Initiate Delivery, Mark Delivered, and Confirm Delivery.
+- **Input fields:** Customer Representative Name and Tracking Number when available.
+- **Dialogs:** Confirmation dialog before marking an order delivered or confirming delivery.
+- **Empty state:** "No deliveries are currently assigned to you."
+- **Loading state:** Display a loading indicator while assigned deliveries and delivery details are retrieved or updated.
+- **Error state:** Display an error when delivery information cannot be retrieved, a delivery cannot be recorded or confirmed, or the driver is not authorized to access the delivery. Notify warehouse employees when a delivery cannot be recorded or confirmed.
 
 ## Definition of Done
 
@@ -243,6 +293,11 @@
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, updating, or deleting customer information.
+- Creating, updating, or deleting customer orders.
+- Finding, picking, gathering, or packaging customer order products.
+- Shipping customer orders and maintaining shipment records (Feature 17).
+- Maintaining delivery routes, trucks, or driver assignments.
+- Modifying customer delivery schedules or route assignments.
+- Collecting customer payments.
+- Tracking the truck's live GPS location.

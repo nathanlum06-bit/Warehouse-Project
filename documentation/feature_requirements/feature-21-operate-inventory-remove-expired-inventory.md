@@ -57,6 +57,7 @@
 | Product | ProductID | Integer | Primary Key, Unique Identifier, Required |
 | Product | ProductName | String | Required |
 | Product | CaseUPC | String | Required, Unique Barcode Identifier for the product case |
+| Product | ExpirationDate | Date | Required, Date the product expires |
 
 ### (Some) Data From Feature 11 — Put Away Products
 
@@ -118,26 +119,27 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Warehouse Employees can view products, product locations, and expired inventory records for their assigned warehouse. |
+| **Write scope** | Warehouse Employees can update product location quantities and create expired inventory removal records for their assigned warehouse. |
+| **Create scope** | Warehouse Employees can create expired inventory removal records for ProductLocations within their assigned warehouse. |
+| **Access restrictions** | Warehouse Employees can only remove expired inventory from ProductLocations belonging to their assigned warehouse. The quantity removed cannot exceed the quantity currently recorded at the ProductLocation. |
+| **UI scope** | Warehouse Employees can view the product name, CaseUPC, expiration date, warehouse location, current quantity, expired quantity being removed, removal date, employee, and notes. |
+| **Implementation** | Enforce warehouse access through backend API authorization and verify that each ProductLocation belongs to the employee's assigned warehouse through its associated WarehouseLocation. Identify expired products by comparing the Product ExpirationDate with the current date. Update the ProductLocation quantity and save the expired inventory removal record together. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/warehouses/:warehouseId/expired-inventory` | Yes | Retrieve expired products and their product locations within the selected warehouse. |
+| POST | `/api/expired-inventory` | Yes | Record the removal of expired inventory and update the associated ProductLocation quantity. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "productLocationId": 67,
+  "expiredQuantity": 5,
+  "notes": "Expired product removed from storage."
 }
 ```
 
@@ -145,8 +147,16 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "expiredInventoryId": 67,
+  "productLocationId": 21,
+  "productName": "Twinkies",
+  "caseUPC": "012345678901",
+  "expirationDate": "2026-11-22",
+  "expiredQuantity": 5,
+  "remainingQuantity": 45,
+  "removalDate": "2026-11-22T15:30:00",
+  "removedBy": 12,
+  "notes": "Expired product removed from storage."
 }
 ```
 
@@ -154,22 +164,24 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid expired quantity or removal information, or removal quantity exceeds the recorded ProductLocation quantity. |
+| 401 | Unauthenticated. |
+| 403 | Warehouse Employee is not authorized to remove inventory from the selected warehouse. |
+| 404 | ProductLocation or warehouse not found. |
+| 500 | Expired inventory removal could not be recorded. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Remove Expired Inventory] — Route: `/inventory/remove-expired`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows Warehouse Employees to identify expired inventory and record its removal from a warehouse location.
+- **Display:** Product name, CaseUPC, expiration date, warehouse location, current recorded quantity, expired quantity to be removed, removal date, employee, and notes.
+- **Primary actions:** Identify Expired Inventory, Enter Removal Quantity, Add Notes, and Remove Expired Inventory.
+- **Input fields:** Expired Quantity and Notes.
+- **Dialogs:** Confirmation dialog before removing expired inventory.
+- **Empty state:** "No expired inventory is currently identified."
+- **Loading state:** Display a loading indicator while expired inventory is retrieved or the removal is being saved.
+- **Error state:** Display an error when expired inventory cannot be retrieved or the expired inventory removal cannot be recorded.
 
 ## Definition of Done
 
@@ -184,6 +196,13 @@
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating or updating products.
+- Creating or updating warehouse locations.
+- Inventory counting (Feature 20).
+- Inventory estimation (Feature 19).
+- Putting away products.
+- Moving products between warehouse locations.
+- Receiving supplier orders.
+- Customer order fulfillment.
+- Modifying product expiration dates.
+- Automatically modifying inventory outside of expired inventory removal.

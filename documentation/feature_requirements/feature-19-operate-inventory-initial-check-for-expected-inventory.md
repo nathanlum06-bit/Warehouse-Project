@@ -98,58 +98,73 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Warehouse Employees can view inventory estimates for products stored in their assigned warehouse. |
+| **Write scope** | None |
+| **Create scope** | None |
+| **Access restrictions** | Warehouse Employees can only request estimates for warehouses they are authorized to access. Product quantities from locations belonging to other warehouses must be excluded. |
+| **UI scope** | Warehouse Employees can select an authorized warehouse and view the estimated inventory range for each product stored in that warehouse. |
+| **Implementation** | Enforce warehouse access permissions through backend API authorization and include ProductLocation quantities only when their associated WarehouseLocation belongs to the selected warehouse. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/warehouses/:warehouseId/inventory-estimate` | Yes | Calculate and retrieve estimated inventory ranges for the products stored in the selected warehouse. |
 
 **Request Body:**
 
-```json
-{
-  "field": "example"
-}
-```
+None
 
 **Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "warehouseId": 1,
+  "products": [
+    {
+      "productId": 25,
+      "productName": "Pringles",
+      "estimatedInventory": {
+        "minimum": 40,
+        "maximum": 50
+      }
+    },
+    {
+      "productId": 26,
+      "productName": "Cheetos",
+      "estimatedInventory": {
+        "minimum": 20,
+        "maximum": 30
+      }
+    }
+  ]
 }
 ```
+
+The estimated inventory range represents the estimated total stock for each product across all applicable locations within the selected warehouse.
 
 **Error Responses:**
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid warehouse request or inventory estimate cannot be calculated. |
+| 401 | Unauthenticated. |
+| 403 | Warehouse Employee is not authorized to access the selected warehouse. |
+| 404 | Selected warehouse not found. |
+| 500 | Inventory estimate could not be calculated. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Inventory Estimate] — Route: `/inventory/estimate`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows Warehouse Employees to request and view estimated inventory ranges for products in an authorized warehouse.
+- **Display:** Selected warehouse, product name, and estimated inventory range for each product. The estimate represents the total stock for that product across the warehouse's applicable locations.
+- **Primary actions:** Request Inventory Estimate.
+- **Input fields:** Warehouse.
+- **Dialogs:** None 
+- **Empty state:** "No product inventory estimates are currently available."
+- **Loading state:** Display a loading indicator while the inventory estimates are being calculated.
+- **Error state:** Display an error when the inventory estimates cannot be calculated or the employee is not authorized to access the selected warehouse.
 
 ## Definition of Done
 
@@ -164,6 +179,10 @@
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Modifying inventory quantities.
+- Creating or updating ProductLocation records.
+- Maintaining products or warehouse locations.
+- Performing a detailed inventory count.
+- Exact inventory counting or reconciliation.
+- Moving or putting away products.
+- Inventory receiving or fulfillment processes.

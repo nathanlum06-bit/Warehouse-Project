@@ -119,26 +119,27 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Warehouse Employees can view inventory count information for their assigned warehouse. |
+| **Write scope** | Warehouse Employees can enter counted quantities, notes, and associated inventory count information for their assigned warehouse. |
+| **Create scope** | Warehouse Employees can create inventory count records for ProductLocations within their assigned warehouse. |
+| **Access restrictions** | Warehouse Employees can only count ProductLocations belonging to their assigned warehouse. ProductLocations from other warehouses must not be included. |
+| **UI scope** | Warehouse Employees can view products, warehouse locations, recorded quantities, counted quantities, discrepancies, count information, and notes for inventory counts within their assigned warehouse. |
+| **Implementation** | Enforce warehouse access through backend API authorization and verify that each ProductLocation belongs to the employee's assigned warehouse through its associated WarehouseLocation. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/warehouses/:warehouseId/inventory-count` | Yes | Retrieve products, warehouse locations, and recorded inventory quantities included in the inventory count for the selected warehouse. |
+| POST | `/api/inventory-counts` | Yes | Create and save an inventory count for a ProductLocation, including the counted quantity, recorded quantity, discrepancy, count date, employee, and notes. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "productLocationId": 1,
+  "countedQuantity": 45,
+  "notes": "Everythings good bruh"
 }
 ```
 
@@ -146,8 +147,14 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "inventoryCountId": 1,
+  "productLocationId": 1,
+  "countedQuantity": 45,
+  "recordedQuantity": 50,
+  "discrepancy": -5,
+  "countDate": "2026-11-28T14:30:00",
+  "countedBy": 12,
+  "notes": "Everythings good bruh."
 }
 ```
 
@@ -155,22 +162,24 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid counted quantity or inventory count information. |
+| 401 | Unauthenticated. |
+| 403 | Warehouse Employee is not authorized to count inventory for the selected warehouse. |
+| 404 | ProductLocation or warehouse not found. |
+| 500 | Inventory count could not be recorded. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Inventory Count] — Route: `/inventory/count`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows Warehouse Employees to physically count inventory and compare counted quantities against recorded quantities.
+- **Display:** Product name, warehouse location, recorded quantity, counted quantity, discrepancy, count date, employee, and notes.
+- **Primary actions:** Begin Inventory Count, Enter Counted Quantity, Add Notes, and Save Inventory Count.
+- **Input fields:** Counted Quantity and Notes.
+- **Dialogs:** Confirmation dialog before saving an inventory count.
+- **Empty state:** "No inventory locations are available to count."
+- **Loading state:** Display a loading indicator while inventory locations and recorded quantities are retrieved or while a count is being saved.
+- **Error state:** Display an error when inventory information cannot be retrieved or an inventory count cannot be recorded.
 
 ## Definition of Done
 
@@ -185,6 +194,11 @@
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Modifying the recorded `ProductLocation.Quantity` directly.
+- Creating or updating products.
+- Creating or updating warehouse locations.
+- Estimating inventory ranges (Feature 19).
+- Putting away products.
+- Moving products between locations.
+- Receiving supplier orders.
+- Automatically reconciling inventory discrepancies.

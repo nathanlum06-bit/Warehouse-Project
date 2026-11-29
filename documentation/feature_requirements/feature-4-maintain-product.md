@@ -47,7 +47,7 @@
 
 - **FR-001:** System MUST maintain information for each specific product
 - **FR-002:** System MUST allow an authorized admin to add, update, delete information about each product
-- **FR-003:** Product MUST include Product ID, Product Name, SKU, Product UPC, Case UPC, Price, Supplier ID, Description
+- **FR-003:** Product MUST include Product ID, Product Name, SKU, Product UPC, Case UPC, Price, Supplier ID, Description, ExpirationDate
 - **FR-004:** System MUST save information about each product
 - **FR-005:** System MUST display product information
 - **FR-006:** System MUST check that the information is correct and acceptable before allowing it to be saved (Validation)
@@ -82,6 +82,7 @@
 | Product | Price | Decimal | Required, Must be 0 or greater |
 | Product | SupplierID | Integer | Foreign Key, Required |
 | Product | Description | String | Optional |
+| Product | ExpirationDate | Date | Required, Date the product expires |
 
 ### Associations
 

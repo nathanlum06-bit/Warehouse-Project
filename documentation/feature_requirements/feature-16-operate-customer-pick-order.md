@@ -156,35 +156,46 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view customer orders, product information, and inventory assigned to their warehouse. |
+| **Write scope** | Authorized Warehouse Employees can update inventory quantities as products are picked and perform the picking, gathering, and packaging workflow. |
+| **Create scope** | None |
+| **Access restrictions** | Employees can only access customer orders and inventory associated with their assigned warehouse. |
+| **UI scope** | Employees can view customer order details, requested products, product locations, inventory quantities, and the progress of gathering and packaging products. |
+| **Implementation** | Backend authorization and warehouse access checks enforce these restrictions. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/customer-orders` | Yes | Retrieve customer orders assigned to the employee's warehouse. |
+| GET | `/api/customer-orders/:orderId/picking` | Yes | Retrieve customer order lines, product details, inventory quantities, and warehouse locations. |
+| PUT | `/api/customer-orders/:orderId/picking` | Yes | Process picking of products according to the requested order quantities and available inventory. |
+| PUT | `/api/customer-orders/:orderId/gather` | Yes | Gather picked products associated with the customer order. |
+| PUT | `/api/customer-orders/:orderId/package` | Yes | Prepare and package gathered products for shipment. |
 
 **Request Body:**
 
+Example picking request:
+
 ```json
 {
-  "field": "example"
+  "productId": 1,
+  "quantity": 5
 }
 ```
 
 **Response:**
 
+Example picking response:
+
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "orderId": 1,
+  "productId": 67,
+  "productName": "Diet Dr. Pepper",
+  "sku": "SKU067",
+  "pickedQuantity": 5,
+  "availableQuantity": 20
 }
 ```
 
@@ -192,36 +203,56 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid request, insufficient inventory, no products available to gather, or products have not been gathered before packaging. |
+| 401 | Unauthenticated. |
+| 403 | Employee does not have access to the requested warehouse or order. |
+| 404 | Customer order, product, or inventory record not found. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Customer Order Picking] — Route: `/customer-orders/picking`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to pick products, gather them for a customer order, and package the gathered products for shipment.
+- **Display:** Customer order information, product name, SKU, requested case quantity, current inventory quantity, bin, and slot.
+- **Primary actions:** View Customer Order, Pick Products, Gather Products, and Package Products.
+- **Input fields:** Product and quantity being picked.
+- **Dialogs:** Confirmation dialog when completing the gathering and packaging steps.
+- **Empty state:** "No customer orders available."
+- **Loading state:** Display a loading indicator while customer orders, product information, and inventory locations are retrieved.
+- **Error state:** Display an error message when a product is unavailable, inventory is insufficient, or an action cannot be completed.
+- **Gathering state:** Display products associated with the customer order that have been picked and are ready to be gathered.
+- **Packaging state:** Allow packaging only after the products have been gathered.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
+- [ ] Warehouse Employees can view customer orders and their requested products.
+- [ ] Product name, SKU, and requested case quantity are displayed for each order line.
+- [ ] Warehouse locations, including bin and slot, are displayed for each product.
+- [ ] Current inventory quantities are displayed.
+- [ ] Employees can pick products according to the quantities requested in a customer order.
+- [ ] The system prevents employees from picking more product cases than are available in inventory.
+- [ ] Unavailable products are not included among the gathered products.
+- [ ] Employees can gather picked products associated with a customer order.
+- [ ] The system prevents gathering when no products have been picked.
+- [ ] Employees can prepare gathered products for packaging.
+- [ ] Employees can package products associated with a customer order.
+- [ ] The system prevents packaging products that have not been gathered.
+- [ ] Packaged products remain associated with their customer order.
 - [ ] Data ownership and authorization are enforced.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
 - [ ] Validation and error handling are implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, editing, or deleting customer records.
+- Creating, editing, or deleting customer orders.
+- Product maintenance.
+- Inventory maintenance.
+- Finding and reporting inventory exceptions beyond identifying unavailable products during picking.
+- Moving products between warehouse locations.
+- Assigning products to storage locations.
+- Delivery route planning and shipment tracking.
+- Customer notifications or external communication.

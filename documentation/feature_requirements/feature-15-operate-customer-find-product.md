@@ -148,35 +148,58 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view product and inventory information for their assigned warehouse. |
+| **Write scope** | None |
+| **Create scope** | None |
+| **Access restrictions** | Employees can only access inventory information belonging to their assigned warehouse. |
+| **UI scope** | Employees can view matching product details, warehouse locations, inventory quantities, and availability for customer orders assigned to their warehouse. |
+| **Implementation** | Backend authorization and warehouse access checks enforce these restrictions. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/products/search` | Yes | Search for products using product name, SKU, or UPC. |
+| GET | `/api/products/:productId/inventory` | Yes | Retrieve inventory quantities and warehouse locations for a product within the employee's assigned warehouse. |
+| GET | `/api/customer-orders/:orderId/product-availability` | Yes | Check whether the inventory quantities are sufficient for the products and quantities requested in a customer order. |
 
 **Request Body:**
 
-```json
-{
-  "field": "example"
-}
-```
+None 
 
 **Response:**
 
+Example product search and inventory response:
+
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "productId": 67,
+  "productName": "Diet Dr. Pepper",
+  "sku": "SKU067",
+  "description": "Diet Soda",
+  "inventory": [
+    {
+      "bin": "A",
+      "slot": "01",
+      "quantity": 25
+    },
+    {
+      "bin": "B",
+      "slot": "03",
+      "quantity": 15
+    }
+  ]
+}
+```
+
+Example availability response:
+
+```json
+{
+  "productId": 1,
+  "requestedQuantity": 30,
+  "availableQuantity": 40,
+  "sufficientInventory": true
 }
 ```
 
@@ -184,28 +207,41 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid search or availability request. |
+| 401 | Unauthenticated. |
+| 403 | Employee does not have access to the requested warehouse or order. |
+| 404 | Product or customer order not found. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Find Products for Customer Order] — Route: `/customer-orders/find-products`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to find products, view their warehouse storage locations, and check inventory availability for customer orders.
+- **Display:** Product name, SKU, description, current inventory quantity, bin, and slot.
+- **Primary actions:** Search Product, View Product Locations, and Check Stock Availability.
+- **Input fields:** Product name, SKU, UPC, and requested case quantity or customer order selection.
+- **Dialogs:** None required.
+- **Empty state:** "No matching products found."
+- **Loading state:** Display a loading indicator while product and inventory information is retrieved.
+- **Error state:** Display an error message when a product cannot be found or inventory information cannot be retrieved.
+- **Inventory shortage:** Display the available quantity and notify the employee when there is insufficient inventory or no stock available.
+- **Multiple locations:** Display all warehouse inventory locations where the product is stored, including each bin, slot, and quantity.
+- **Inventory exception:** Allow the employee to report an inventory exception when a product has insufficient or no available stock.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
+- [ ] Warehouse Employees can search for products using product name, SKU, or UPC.
+- [ ] Matching product details are displayed.
+- [ ] Product warehouse locations, including bin and slot, are displayed.
+- [ ] Current inventory quantities are displayed.
+- [ ] Products stored in multiple locations display all associated inventory locations.
+- [ ] Employees can check whether sufficient inventory is available for a customer order.
+- [ ] The system identifies products with insufficient inventory.
+- [ ] The system identifies products with no available inventory.
+- [ ] Employees are notified when inventory is insufficient or unavailable.
+- [ ] Employees can report inventory exceptions.
+- [ ] Employees receive an appropriate error when a product cannot be found.
+- [ ] Employees can search again after an unsuccessful search.
 - [ ] Data ownership and authorization are enforced.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
@@ -214,6 +250,12 @@
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Picking products for customer orders.
+- Updating inventory quantities.
+- Moving products between warehouse locations.
+- Assigning products to storage locations.
+- Creating, editing, or deleting product records.
+- Creating, editing, or deleting inventory records.
+- Creating or modifying customer orders.
+- Order fulfillment and delivery management.
+- Automatically selecting alternative products.

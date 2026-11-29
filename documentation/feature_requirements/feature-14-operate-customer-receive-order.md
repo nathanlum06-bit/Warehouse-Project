@@ -152,64 +152,50 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view customer orders assigned to their warehouse. |
+| **Write scope** | None |
+| **Create scope** | None |
+| **Access restrictions** | Employees cannot access customer orders assigned to another warehouse. |
+| **UI scope** | Employees can only see customer orders associated with their assigned warehouse. |
+| **Implementation** | Backend authorization and warehouse access checks enforce these restrictions. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
-
-**Request Body:**
-
-```json
-{
-  "field": "example"
-}
-```
-
-**Response:**
-
-```json
-{
-  "id": 1,
-  "field": "example"
-}
-```
+| GET | `/api/customer-orders` | Yes | Retrieve customer orders assigned to the employee's warehouse. |
+| GET | `/api/customer-orders/:orderId` | Yes | Retrieve a specific customer order, including customer information and order lines. |
 
 **Error Responses:**
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid search request. |
+| 401 | Unauthenticated. |
+| 404 | Customer order not found or not accessible. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Customer Order Receiving] — Route: `/customer-orders/receive`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to view and review customer orders assigned to their warehouse.
+- **Display:** Customer information, order date, PO number, and ordered product information.
+- **Primary actions:** Search Customer Order and Review Order.
+- **Input fields:** Order ID or other existing order search information.
+- **Dialogs:** None.
+- **Empty state:** "No customer orders found."
+- **Loading state:** Display a loading indicator while customer orders are retrieved.
+- **Error state:** Display an error message when an order cannot be found or the employee does not have permission to access it.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
+- [ ] Authorized Warehouse Employees can view customer orders assigned to their warehouse.
+- [ ] Employees can search for and retrieve customer orders.
+- [ ] Employees can review customer information and order details.
+- [ ] Employees can view requested product SKUs and case quantities.
+- [ ] The system notifies employees when a customer order cannot be found.
+- [ ] Employees can search again after an unsuccessful search.
+- [ ] Employees cannot access customer orders outside their assigned warehouse.
 - [ ] Data ownership and authorization are enforced.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
@@ -218,6 +204,10 @@
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, editing, or deleting customer records.
+- Creating, editing, or deleting customer orders.
+- Picking products and recording picked quantities.
+- Updating inventory quantities.
+- Order fulfillment and fulfillment status management.
+- Delivery route planning and shipment tracking.
+- Customer notifications or external communication.

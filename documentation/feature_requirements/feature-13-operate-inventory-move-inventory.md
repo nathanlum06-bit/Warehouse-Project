@@ -149,72 +149,165 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Warehouse Employees can view product locations and inventory quantities within their assigned warehouse. |
+| **Write scope** | Authorized Warehouse Employees can initiate product moves and transfers between locations within their assigned warehouse. |
+| **Create scope** | Authorized Warehouse Employees can create a ProductLocation record when moving products to a destination location that does not already have a record for that product. |
+| **Access restrictions** | Employees can only move products within warehouses they are authorized to access. The system MUST prevent transfers between different warehouses, transfers exceeding available source quantities, and transfers exceeding destination capacity. |
+| **UI scope** | Employees can view the selected product, its current storage locations, available quantities, destination locations, and destination capacity. |
+| **Implementation** | Warehouse authorization, quantity validation, capacity validation, and inventory updates MUST be enforced by the backend API. Source and destination inventory records MUST be updated within a single database transaction to prevent incomplete transfers. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| GET | `/api/products/search` | Yes | Search for products by ProductID, ProductName, or CaseUPC. |
+| GET | `/api/products/:productId/locations` | Yes | Retrieve the product's current storage locations and quantities within the employee's authorized warehouse. |
+| GET | `/api/warehouses/:warehouseId/locations/available` | Yes | Retrieve destination locations with sufficient remaining capacity for the requested quantity. |
+| POST | `/api/inventory/moves` | Yes | Move product cases to a destination location or transfer cases between existing locations. |
+
+**Request Parameters:**
+
+For searching available destination locations:
+
+```text
+GET /api/warehouses/1/locations/available?productId=25&quantity=10
+```
+
+- `productId`: Product being moved.
+- `quantity`: Number of product cases to be stored.
+- `bin`: Optional bin filter.
+- `slot`: Optional slot filter.
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "productId": 25,
+  "sourceLocationId": 10,
+  "destinationLocationId": 15,
+  "quantity": 10
 }
 ```
+
+- `productId`: Product being moved.
+- `sourceLocationId`: Current location of the product. Optional when initially assigning products that have not yet been assigned to a location.
+- `destinationLocationId`: New location receiving the product cases.
+- `quantity`: Number of product cases being moved. Must be greater than zero.
 
 **Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "message": "Product transfer completed successfully.",
+  "productId": 25,
+  "sourceLocationId": 10,
+  "destinationLocationId": 15,
+  "quantityMoved": 10,
+  "sourceRemainingQuantity": 20,
+  "destinationUpdatedQuantity": 40,
+  "lastUpdated": "2026-11-28T21:00:00"
 }
 ```
+
+**Processing Rules:**
+
+- The system MUST verify that the product and both locations exist.
+- The system MUST verify that the source and destination locations belong to the same warehouse.
+- The system MUST verify that the source location contains enough product cases to complete the transfer.
+- The system MUST verify that the destination location has enough remaining capacity.
+- The system MUST subtract the transferred quantity from the source ProductLocation record.
+- The system MUST add the transferred quantity to the destination ProductLocation record.
+- If the source quantity reaches zero, the system MAY retain the record with a quantity of zero.
+- The system MUST update the LastUpdated timestamp for affected ProductLocation records.
+- Both inventory updates MUST succeed together. If either update fails, the system MUST roll back the entire transaction.
+- The system MUST prevent transfers where the source and destination locations are identical.
 
 **Error Responses:**
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Invalid product, location, or transfer quantity. |
+| 401 | User is unauthenticated. |
+| 403 | User is not authorized to access the selected warehouse. |
+| 404 | Product, source location, or destination location cannot be found. |
+| 409 | Insufficient source quantity, insufficient destination capacity, locations belong to different warehouses, or transfer cannot be completed. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Move Products] — Route: `/inventory/move`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows authorized Warehouse Employees to move product cases into a storage location or transfer existing product cases between locations within the same warehouse.
+- **Display:**
+  - Product ID
+  - Product Name
+  - Case UPC
+  - Warehouse ID
+  - Current Location ID
+  - Current Aisle, Shelf, Bin, and Slot
+  - Available Product Quantity
+  - Destination Location ID
+  - Destination Aisle, Shelf, Bin, and Slot
+  - Destination Maximum Capacity
+  - Destination Remaining Capacity
+- **Primary actions:**
+  - Search Products
+  - View Current Locations
+  - Select Source Location
+  - Select Destination Location
+  - Check Destination Capacity
+  - Move Products
+  - Confirm Transfer
+- **Input fields:**
+  - Product search
+  - Source location selection
+  - Destination location selection
+  - Quantity of product cases to move
+  - Optional bin and slot filters
+- **Dialogs:**
+  - Confirmation dialog before completing a product transfer.
+  - Warning when the requested quantity exceeds the available source quantity.
+  - Warning when the destination location does not have sufficient remaining capacity.
+  - Notification when a transfer cannot be completed.
+  - Notification when a transfer is completed successfully.
+- **Empty state:** "No product locations or suitable destination locations are available."
+- **Loading state:** Display a loading indicator while retrieving product locations, checking destination capacity, and processing transfers.
+- **Error state:** Display an error message identifying invalid transfer information, insufficient inventory, insufficient destination capacity, unauthorized warehouse access, or an unsuccessful transfer. Allow employees to correct the information and try again.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Warehouse Employees can search for and select products.
+- [ ] The system displays the selected product's current warehouse locations and quantities.
+- [ ] Employees can select a destination location within their authorized warehouse.
+- [ ] The system verifies that the destination location has sufficient remaining capacity.
+- [ ] The system prevents employees from moving more product cases than are available at the source location.
+- [ ] The system prevents transfers between different warehouses.
+- [ ] The system prevents transfers to the same location from which the product is being moved.
+- [ ] The system subtracts transferred quantities from the source ProductLocation record.
+- [ ] The system adds transferred quantities to the destination ProductLocation record.
+- [ ] The system creates a destination ProductLocation record when one does not already exist.
+- [ ] The system updates the LastUpdated timestamp for affected inventory location records.
+- [ ] The system updates source and destination inventory records within a single database transaction.
+- [ ] The system rolls back the transfer if either inventory update fails.
+- [ ] The system notifies employees when a transfer cannot be completed.
+- [ ] The system prevents unauthorized access to locations outside an employee's assigned warehouse.
 - [ ] API endpoints are implemented and tested.
 - [ ] Screen requirements are implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Validation and error handling are implemented.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Creating, editing, or deleting product information (Feature 4).
+- Creating, editing, or deleting warehouse information (Feature 2).
+- Maintaining general inventory information, minimum quantities, maximum quantities, and ordering information (Feature 3).
+- Receiving supplier orders and recording damaged products (Feature 10).
+- Assigning newly received products to their initial storage locations and recording put-away confirmations (Feature 11).
+- Searching for empty bin locations and determining available bin capacity (Feature 12).
+- Creating or submitting supplier orders (Features 7 and 9).
+- Managing customer orders or customer information.
+- Managing suppliers or supplier information.
+- Managing delivery routes, trucks, or drivers.
+- Automatically rearranging products or optimizing warehouse layouts.
+- Transferring products between different warehouses.
+- Managing employee accounts and permissions outside of warehouse access authorization.
