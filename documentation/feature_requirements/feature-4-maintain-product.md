@@ -161,35 +161,48 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Company Admins can view product information for the company. |
+| **Write scope** | Authorized Company Admins can update existing product information. |
+| **Create scope** | Authorized Company Admins can create new product records for the company. |
+| **Access restrictions** | Only authenticated and authorized Company Admins can create, update, or delete product information. Product records must be associated with a valid Supplier ID. |
+| **UI scope** | Company Admins can view and maintain all product information defined by FR-003, including Product ID, Product Name, SKU, Product UPC, Case UPC, Price, Supplier ID, and Description. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing product information to be created, updated, or deleted. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/products` | Yes | Retrieve product information for the company. |
+| `GET` | `/api/products/:id` | Yes | Retrieve information for a specific product. |
+| `POST` | `/api/products` | Yes | Create a new product. |
+| `PUT` | `/api/products/:id` | Yes | Update an existing product. |
+| `DELETE` | `/api/products/:id` | Yes | Delete a product when no inventory record is tied to it. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "productName": "Kettle Chips",
+  "sku": "SKU-234",
+  "productUPC": "012345678901",
+  "caseUPC": "012345678902",
+  "price": 3.99,
+  "supplierId": 123,
+  "description": "Kettle Cooked Potato Chips"
 }
-```
 
 **Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "productId": 1,
+  "productName": "Kettle Chips",
+  "sku": "SKU-234",
+  "productUPC": "012345678901",
+  "caseUPC": "012345678902",
+  "price": 3.99,
+  "supplierId": 123,
+  "description": "Kettle Cooked Potato Chips"
 }
 ```
 
@@ -197,36 +210,57 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or product information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Company Admin. |
+| 404 | Product or supplier does not exist. |
+| 409 | Product cannot be deleted because an inventory record is tied to it. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Product Maintenance] — Route: `/products`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Company Admin to view, create, update, and delete product information.
+- **Display:** Product ID, Product Name, SKU, Product UPC, Case UPC, Price, Supplier ID, and Description.
+- **Primary actions:** **Add Product**, **Edit Product**, and **Delete Product**.
+- **Input fields:** Product Name, SKU, Product UPC, Case UPC, Price, Supplier ID, and Description.
+- **Dialogs:** Confirmation dialog before deleting a product.
+- **Empty state:** "No products have been added."
+- **Loading state:** Display a loading indicator while product information is being retrieved, saved, or deleted.
+- **Error state:** Display an error message when product information is invalid, cannot be saved, or cannot be deleted because an inventory record is tied to the product.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a new product.
+- [ ] Authorized Company Admin can view product information.
+- [ ] Authorized Company Admin can update existing product information.
+- [ ] Authorized Company Admin can delete a product when no inventory record is tied to it.
+- [ ] Product deletion is prevented when an inventory record is tied to the product.
+- [ ] Delete confirmation is required before deleting a product.
+- [ ] Required product fields are validated before saving.
+- [ ] Price cannot be negative.
+- [ ] SKU is unique.
+- [ ] Product UPC is unique.
+- [ ] Case UPC is unique.
+- [ ] Supplier ID must reference a valid supplier.
+- [ ] Invalid product information is not saved.
+- [ ] Appropriate error messages are displayed for invalid or empty required fields.
+- [ ] Unauthorized users cannot create, update, or delete product information.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Product Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing supplier information.
+- Managing inventory records or inventory quantities.
+- Managing warehouse information.
+- Managing customer information.
+- Managing purchase orders.
+- Managing product receiving.
+- Managing product transfers between warehouses.
+- Managing delivery routes or trucks.
+- Managing employees or user accounts.
+- Automatically changing product information based on inventory changes.
+- Automatically creating products from supplier information.

@@ -166,26 +166,38 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Company Admins can view supplier information for the company. |
+| **Write scope** | Authorized Company Admins can update existing supplier information. |
+| **Create scope** | Authorized Company Admins can create new supplier records for the company. |
+| **Access restrictions** | Only authenticated and authorized Company Admins can create, update, or delete supplier information. |
+| **UI scope** | Company Admins can view and maintain all supplier information defined by FR-003, including Supplier ID, Supplier Name, Given Company Number, Address, Phone Number, Email, Website, Contact Name, Business Hours, Ship Days, Terms, and Min Order. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing supplier information to be created, updated, or deleted. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/suppliers` | Yes | Retrieve supplier information for the company. |
+| `GET` | `/api/suppliers/:id` | Yes | Retrieve information for a specific supplier. |
+| `POST` | `/api/suppliers` | Yes | Create a new supplier. |
+| `PUT` | `/api/suppliers/:id` | Yes | Update an existing supplier. |
+| `DELETE` | `/api/suppliers/:id` | Yes | Delete a supplier when no product or supplier order is associated with it. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "supplierName": "Sysco",
+  "givenCompanyNumber": "SUP-12345",
+  "address": "123 Sysco Street",
+  "phoneNumber": "405-555-1234",
+  "email": "contact@Sysco.com",
+  "website": "https://Sysco.com",
+  "contactName": "John Smith",
+  "businessHours": "Monday-Friday 8:00 AM-5:00 PM",
+  "shipDays": 5,
+  "terms": "Net 30",
+  "minOrder": 500.00
 }
 ```
 
@@ -193,8 +205,18 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "supplierId": 1,
+  "supplierName": "Sysco",
+  "givenCompanyNumber": "SUP-12345",
+  "address": "123 Sysco Street",
+  "phoneNumber": "405-555-1234",
+  "email": "contact@Sysco.com",
+  "website": "https://Sysco.com",
+  "contactName": "John Smith",
+  "businessHours": "Monday-Friday 8:00 AM-5:00 PM",
+  "shipDays": 5,
+  "terms": "Net 30",
+  "minOrder": 500.00
 }
 ```
 
@@ -202,36 +224,56 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or supplier information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Company Admin. |
+| 404 | Supplier does not exist. |
+| 409 | Supplier cannot be deleted because a product or supplier order is associated with it. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Supplier Maintenance] — Route: `/suppliers`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Company Admin to view, create, update, and delete supplier information.
+- **Display:** Supplier ID, Supplier Name, Given Company Number, Address, Phone Number, Email, Website, Contact Name, Business Hours, Ship Days, Terms, and Min Order.
+- **Primary actions:** **Add Supplier**, **Edit Supplier**, and **Delete Supplier**.
+- **Input fields:** Supplier Name, Given Company Number, Address, Phone Number, Email, Website, Contact Name, Business Hours, Ship Days, Terms, and Min Order.
+- **Dialogs:** Confirmation dialog before deleting a supplier.
+- **Empty state:** "No suppliers have been added."
+- **Loading state:** Display a loading indicator while supplier information is being retrieved, saved, or deleted.
+- **Error state:** Display an error message when supplier information is invalid, cannot be saved, or cannot be deleted because a product or supplier order is associated with the supplier.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a new supplier.
+- [ ] Authorized Company Admin can view supplier information.
+- [ ] Authorized Company Admin can update existing supplier information.
+- [ ] Authorized Company Admin can delete a supplier when no product or supplier order is associated with it.
+- [ ] Supplier deletion is prevented when a product or supplier order is associated with the supplier.
+- [ ] Delete confirmation is required before deleting a supplier.
+- [ ] Required supplier fields are validated before saving.
+- [ ] Email must use a valid email format.
+- [ ] Website must use a valid URL format when provided.
+- [ ] Ship Days cannot be negative.
+- [ ] Min Order cannot be negative.
+- [ ] Invalid supplier information is not saved.
+- [ ] Appropriate error messages are displayed for invalid or empty required fields.
+- [ ] Unauthorized users cannot create, update, or delete supplier information.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Supplier Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing product information.
+- Managing supplier orders.
+- Managing inventory records or inventory quantities.
+- Managing warehouse information.
+- Managing customer information.
+- Managing employees or user accounts.
+- Managing delivery routes or trucks.
+- Automatically creating supplier orders.
+- Automatically changing supplier information based on product or order changes.
+- Managing supplier payment processing.
+- Managing supplier contracts.

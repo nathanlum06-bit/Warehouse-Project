@@ -178,35 +178,54 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Company Admins can view inventory records for the company's warehouses. |
+| **Write scope** | Authorized Company Admins can update existing inventory records. |
+| **Create scope** | Authorized Company Admins can create new inventory records for the company's warehouses. |
+| **Access restrictions** | Only authenticated and authorized Company Admins can create, update, or delete inventory records. Inventory records must be associated with a warehouse belonging to the company identified by Company ID. |
+| **UI scope** | Company Admins can view and maintain all inventory information defined by FR-003, including Inventory ID, Warehouse ID, Product ID, Bin, Slot, Case Quantity, Quantity, Minimum Inventory, Maximum Inventory, On Order, and Order Case. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing inventory information to be created, updated, or deleted. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/inventory` | Yes | Retrieve inventory records for the company's warehouses. |
+| `GET` | `/api/inventory/:id` | Yes | Retrieve information for a specific inventory record. |
+| `POST` | `/api/inventory` | Yes | Create a new inventory record. |
+| `PUT` | `/api/inventory/:id` | Yes | Update an existing inventory record. |
+| `DELETE` | `/api/inventory/:id` | Yes | Delete an inventory record when its Quantity and On Order values are both 0. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "warehouseId": 1,
+  "productId": 1,
+  "bin": "A01",
+  "slot": "01",
+  "caseQuantity": 12,
+  "quantity": 100,
+  "minimumInventory": 25,
+  "maximumInventory": 200,
+  "onOrder": 0,
+  "orderCase": 10
 }
-```
 
 **Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "inventoryId": 1,
+  "warehouseId": 1,
+  "productId": 1,
+  "bin": "A01",
+  "slot": "01",
+  "caseQuantity": 12,
+  "quantity": 100,
+  "minimumInventory": 25,
+  "maximumInventory": 200,
+  "onOrder": 0,
+  "orderCase": 10
 }
 ```
 
@@ -214,36 +233,52 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or inventory information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Company Admin. |
+| 404 | Inventory record, warehouse, or product does not exist. |
+| 409 | Inventory record cannot be deleted because Quantity or On Order is greater than 0. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Inventory Maintenance] — Route: `/inventory`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Company Admin to view, create, update, and delete inventory records.
+- **Display:** Inventory ID, Warehouse ID, Product ID, Bin, Slot, Case Quantity, Quantity, Minimum Inventory, Maximum Inventory, On Order, and Order Case.
+- **Primary actions:** **Add Inventory**, **Edit Inventory**, and **Delete Inventory**.
+- **Input fields:** Warehouse ID, Product ID, Bin, Slot, Case Quantity, Quantity, Minimum Inventory, Maximum Inventory, On Order, and Order Case.
+- **Dialogs:** Confirmation dialog before deleting an inventory record.
+- **Empty state:** "No inventory records have been added."
+- **Loading state:** Display a loading indicator while inventory information is being retrieved, saved, or deleted.
+- **Error state:** Display an error message when inventory information is invalid, cannot be saved, or cannot be deleted because Quantity or On Order is greater than 0.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a new inventory record.
+- [ ] Authorized Company Admin can view inventory information.
+- [ ] Authorized Company Admin can update existing inventory information.
+- [ ] Authorized Company Admin can delete an inventory record when Quantity and On Order are both 0.
+- [ ] Inventory record deletion is prevented when Quantity or On Order is greater than 0.
+- [ ] Delete confirmation is required before deleting an inventory record.
+- [ ] Required fields are validated before saving.
+- [ ] Case Quantity, Quantity, Minimum Inventory, Maximum Inventory, On Order, and Order Case cannot be negative.
+- [ ] Invalid inventory information is not saved.
+- [ ] Appropriate error messages are displayed for invalid input.
+- [ ] Unauthorized users cannot create, update, or delete inventory information.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Inventory Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing warehouse information.
+- Managing product information.
+- Managing suppliers.
+- Managing purchase orders.
+- Managing inventory receiving.
+- Managing inventory transfers between warehouses.
+- Managing delivery routes or trucks.
+- Managing employees or user accounts.
+- Automatically changing inventory quantities based on future orders or deliveries.
+- Automatically generating restocking orders based on Minimum Inventory or Maximum Inventory.

@@ -164,35 +164,52 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Warehouse Company Owners and Authorized Company Admins can view warehouse information for the company. |
+| **Write scope** | Warehouse Company Owners and Authorized Company Admins can update existing warehouse information. |
+| **Create scope** | Warehouse Company Owners and Authorized Company Admins can create new warehouse records for the company. |
+| **Access restrictions** | Only authenticated and authorized Warehouse Company Owners and Company Admins can create, update, or delete warehouse information. Warehouse information must be associated with the company identified by Company ID. |
+| **UI scope** | Company Admins can view and maintain all warehouse information defined by FR-003, including Warehouse ID, Company ID, Warehouse Name, Address, Phone Number, Email, Operating Hours, Aisles, Capacity, Forklift Count. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing warehouse information to be created, updated, or deleted. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/warehouses` | Yes | Retrieve warehouse information for the company. |
+| `GET` | `/api/warehouses/:id` | Yes | Retrieve information for a specific warehouse. |
+| `POST` | `/api/warehouses` | Yes | Create a new warehouse. |
+| `PUT` | `/api/warehouses/:id` | Yes | Update an existing warehouse. |
+| `DELETE` | `/api/warehouses/:id` | Yes | Delete a warehouse when it does not contain inventory. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "companyId": 1,
+  "warehouseName": "Eagle Warehouse",
+  "address": "123 Main Street",
+  "phoneNumber": "405-123-4567",
+  "email": "EagleWarehouse@gmail.com",
+  "operatingHours": "Monday-Friday 8:00 AM-5:00 PM",
+  "aisles": 20,
+  "capacity": 5000,
+  "forkliftCount": 20
 }
-```
 
 **Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "warehouseId": 1,
+  "companyId": 1,
+  "warehouseName": "Eagle Warehouse",
+  "address": "123 Main Street",
+  "phoneNumber": "405-123-4567",
+  "email": "EagleWarehouse@gmail.com",
+  "operatingHours": "Monday-Friday 8:00 AM-5:00 PM",
+  "aisles": 20,
+  "capacity": 5000,
+  "forkliftCount": 20
 }
 ```
 
@@ -200,36 +217,52 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or warehouse information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Company Owner or Company Admin. |
+| 404 | Warehouse does not exist. |
+| 409 | Warehouse cannot be deleted because it contains inventory. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Warehouse Maintenance] — Route: `/warehouses`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Warehouse Company Owner or Company Admin to view, create, update, and delete warehouse information.
+- **Display:** Warehouse ID, Company ID, Warehouse Name, Address, Phone Number, Email, Operating Hours, Aisles, Capacity, and Forklift Count.
+- **Primary actions:** **Add Warehouse**, **Edit Warehouse**, and **Delete Warehouse**.
+- **Input fields:** Company ID, Warehouse Name, Address, Phone Number, Email, Operating Hours, Aisles, Capacity, and Forklift Count.
+- **Dialogs:** Confirmation dialog before deleting a warehouse.
+- **Empty state:** "No warehouses have been added."
+- **Loading state:** Display a loading indicator while warehouse information is being retrieved, saved, or deleted.
+- **Error state:** Display an error message when warehouse information is invalid, cannot be saved, or cannot be deleted because the warehouse contains inventory.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a new warehouse.
+- [ ] Authorized Company Admin can view warehouse information.
+- [ ] Authorized Company Admin can update existing warehouse information.
+- [ ] Authorized Company Admin can delete a warehouse that does not contain inventory.
+- [ ] Warehouse deletion is prevented when the warehouse contains inventory.
+- [ ] Delete confirmation is required before deleting a warehouse.
+- [ ] Required fields are validated before saving.
+- [ ] Aisles, Capacity, and Forklift Count cannot be negative.
+- [ ] Invalid warehouse information is not saved.
+- [ ] Appropriate error messages are displayed for invalid input.
+- [ ] Unauthorized users cannot create, update, or delete warehouse information.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Warehouse Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing company information.
+- Managing inventory records or product quantities.
+- Managing products.
+- Managing warehouse orders.
+- Managing delivery routes or trucks.
+- Managing suppliers.
+- Managing employees or user accounts.
+- Managing multiple companies.
+- Transferring inventory between warehouses.
+- Changing inventory when a warehouse is deleted.

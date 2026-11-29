@@ -124,31 +124,35 @@
 
 ---
 
-
 ## Data Ownership & Isolation
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Warehouse Company Owners and authorized Company Admins can view the warehouse company's information. |
+| **Write scope** | Warehouse Company Owners and authorized Company Admins can update the warehouse company's information. |
+| **Create scope** | Warehouse Company Owners and authorized Company Admins can create the warehouse company's information. |
+| **Access restrictions** | Only authenticated and authorized Warehouse Company Owners and Company Admins can create or update company information. Some company information may be publicly accessible. |
+| **UI scope** | Warehouse Company Owners and Company Admins can view and maintain all company information defined by FR-003, such as Company ID, Company Name, Address, Phone Number, Email, Website, and Business Hours. |
+| **Implementation** | Authorization must be enforced by the backend/API. Users must authenticate using their Admin ID and password before being allowed to create or update company information. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/company` | Yes | Retrieve the company's information. |
+| `POST` | `/api/company` | Yes | Create the company's initial information when no company exists. |
+| `PUT` | `/api/company` | Yes | Update the existing company's information. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "companyName": "Eagle Warehouse Company",
+  "address": "123 Main Street",
+  "phoneNumber": "405-123-4567",
+  "email": "EagleWarehouseCompany@gmail.com",
+  "website": "https://EagleWarehouseCompany.com",
+  "businessHours": "Monday-Friday 8:00 AM-5:00 PM"
 }
 ```
 
@@ -156,8 +160,13 @@
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "companyId": 1,
+  "companyName": "Eagle Warehouse Company",
+  "address": "123 Main Street",
+  "phoneNumber": "405-123-4567",
+  "email": "EagleWarehouseCompany@gmail.com",
+  "website": "https://EagleWarehouseCompany.com",
+  "businessHours": "Monday-Friday 8:00 AM-5:00 PM"
 }
 ```
 
@@ -165,36 +174,48 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or company information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Warehouse Company Owner or Company Admin. |
+| 404 | Company information does not exist when attempting to retrieve or update it. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Company Maintenance] — Route: `/company`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Warehouse Company Owner or Company Admin to view, create, and update company information.
+- **Display:** Company ID, Company Name, Address, Phone Number, Email, Website, and Business Hours.
+- **Primary actions:** **Create Company** when no company exists; **Save Changes** when updating existing company information.
+- **Input fields:** Company Name, Address, Phone Number, Email, Website, and Business Hours.
+- **Dialogs:** Confirmation dialog before saving company information, if required by the application design.
+- **Empty state:** "No company information has been initialized."
+- **Loading state:** Display a loading indicator while company information is being retrieved or saved.
+- **Error state:** Display an error message when company information is invalid or cannot be saved.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Warehouse Company Owner can create the initial company information.
+- [ ] Authorized Company Admin can create the initial company information.
+- [ ] Warehouse Company Owner can view company information.
+- [ ] Authorized Company Admin can view company information.
+- [ ] Warehouse Company Owner can update company information.
+- [ ] Authorized Company Admin can update company information.
+- [ ] Required fields are validated before saving.
+- [ ] Invalid company information is not saved.
+- [ ] Appropriate error messages are displayed for invalid input.
+- [ ] Unauthorized users cannot create or update company information.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Company Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing warehouse information.
+- Managing suppliers.
+- Managing products or inventory.
+- Managing employees or user accounts.
+- Managing customer/convenience store information.
+- Managing orders or deliveries.
+- Managing multiple companies.
+- Company deletion.

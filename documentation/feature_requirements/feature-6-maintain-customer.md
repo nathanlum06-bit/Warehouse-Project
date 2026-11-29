@@ -162,35 +162,67 @@
 
 | Rule | Requirement |
 |---|---|
-| **Read scope** | [Who can view this feature's data?] |
-| **Write scope** | [Who can modify existing data?] |
-| **Create scope** | [Who can create records?] |
-| **Access restrictions** | [What prevents unauthorized access?] |
-| **UI scope** | [What data should each authorized role see?] |
-| **Implementation** | [Where are access rules enforced?] |
+| **Read scope** | Authorized Company Admins can view customer information for the company. |
+| **Write scope** | Authorized Company Admins can update existing customer information. |
+| **Create scope** | Authorized Company Admins can create new customer records for the company. |
+| **Access restrictions** | Only authenticated and authorized Company Admins can create, update, or delete customer information. |
+| **UI scope** | Company Admins can view and maintain all customer information defined by FR-003, including Customer ID, Store Name, Address, Phone Number, Email, Contact Name, Business Hours, and Route. |
+| **Implementation** | Authorization must be enforced by the backend/API before allowing customer information to be created, updated, or deleted. |
 
 ## API Requirements
 
 | Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/...` | Yes | [Purpose] |
-| POST | `/api/...` | Yes | [Purpose] |
-| PUT | `/api/.../:id` | Yes | [Purpose] |
+| `GET` | `/api/customers` | Yes | Retrieve customer information for the company. |
+| `GET` | `/api/customers/:id` | Yes | Retrieve information for a specific customer. |
+| `POST` | `/api/customers` | Yes | Create a new customer. |
+| `PUT` | `/api/customers/:id` | Yes | Update an existing customer. |
+| `DELETE` | `/api/customers/:id` | Yes | Delete a customer when no orders are associated with it. |
 
 **Request Body:**
 
 ```json
 {
-  "field": "example"
+  "storeName": "H Mart ",
+  "address": "123 Main Street",
+  "phoneNumber": "405-555-1234",
+  "email": "contact@Hmart.com",
+  "contactName": "Billy Bob",
+  "businessHours": "Monday-Sunday 8:00 AM-10:00 PM",
+  "route": {
+    "routeId": 1,
+    "routeName": "Route A",
+    "deliverySchedule": "Weekly",
+    "deliveryDay": "Monday",
+    "startTime": "08:00 AM",
+    "endTime": "04:00 PM",
+    "assignedDriver": "Driver Name",
+    "assignedTruck": "Truck 1",
+    "numberOfStops": 8
+  }
 }
-```
 
 **Response:**
 
 ```json
 {
-  "id": 1,
-  "field": "example"
+  "customerId": 1,
+  "storeName": "H Mart ",
+  "address": "123 Main Street",
+  "phoneNumber": "405-555-1234",
+  "email": "contact@Hmart.com",
+  "contactName": "Billy Bob",
+  "businessHours": "Monday-Sunday 8:00 AM-10:00 PM",
+  "route": {
+    "routeId": 1,
+    "routeName": "Route A",
+    "deliverySchedule": "Weekly",
+    "deliveryDay": "Monday",
+    "startTime": "08:00 AM",
+    "endTime": "04:00 PM",
+    "assignedDriver": "Driver Name",
+    "assignedTruck": "Truck 1",
+    "numberOfStops": 8
 }
 ```
 
@@ -198,36 +230,53 @@
 
 | Status Code | Condition |
 |---|---|
-| 400 | Invalid request |
-| 401 | Unauthenticated |
-| 404 | Record not found |
+| 400 | Required information is missing or customer information is invalid. |
+| 401 | User is not authenticated. |
+| 403 | User is authenticated but is not authorized as a Company Admin. |
+| 404 | Customer does not exist. |
+| 409 | Customer cannot be deleted because one or more orders are associated with it. |
 
 ## Screen Requirements
 
-### [View: Screen Name] — Route: `/route`
+### [View: Customer Maintenance] — Route: `/customers`
 
-- **Purpose:** [What the screen does]
-- **Display:** [Information displayed]
-- **Primary actions:** [Buttons/actions]
-- **Input fields:** [Fields users interact with]
-- **Dialogs:** [Confirmation or input dialogs]
-- **Empty state:** "[Exact message]"
-- **Loading state:** [Loading behavior]
-- **Error state:** [Error behavior]
+- **Purpose:** Allows an authorized Company Admin to view, create, update, and delete customer information.
+- **Display:** Customer ID, Store Name, Address, Phone Number, Email, Contact Name, Business Hours, and Route information.
+- **Primary actions:** **Add Customer**, **Edit Customer**, and **Delete Customer**.
+- **Input fields:** Store Name, Address, Phone Number, Email, Contact Name, Business Hours, and Route information.
+- **Dialogs:** Confirmation dialog before deleting a customer.
+- **Empty state:** "No customers have been added."
+- **Loading state:** Display a loading indicator while customer information is being retrieved, saved, or deleted.
+- **Error state:** Display an error message when customer information is invalid, cannot be saved, or cannot be deleted because orders are associated with the customer.
 
 ## Definition of Done
 
-- [ ] Functional requirements are implemented.
-- [ ] Success criteria are satisfied.
-- [ ] Gherkin acceptance criteria are tested.
-- [ ] Data ownership and authorization are enforced.
+- [ ] Authorized Company Admin can create a new customer.
+- [ ] Authorized Company Admin can view customer information.
+- [ ] Authorized Company Admin can update existing customer information.
+- [ ] Authorized Company Admin can delete a customer when no orders are associated with it.
+- [ ] Customer deletion is prevented when orders are associated with the customer.
+- [ ] Delete confirmation is required before deleting a customer.
+- [ ] Required customer fields are validated before saving.
+- [ ] Email must use a valid email format.
+- [ ] Invalid customer information is not saved.
+- [ ] Appropriate error messages are displayed for invalid or empty required fields.
+- [ ] Unauthorized users cannot create, update, or delete customer information.
 - [ ] API endpoints are implemented and tested.
-- [ ] Screen requirements are implemented.
-- [ ] Validation and error handling are implemented.
+- [ ] Customer Maintenance screen is implemented.
+- [ ] Gherkin acceptance criteria are tested.
 - [ ] Relevant automated tests pass.
 
 ## Out of Scope
 
-- [Functionality excluded from this feature]
-- [Functionality handled by another feature]
-- [Future enhancements not included]
+- Managing customer orders.
+- Managing products.
+- Managing suppliers.
+- Managing inventory records or inventory quantities.
+- Managing warehouse information.
+- Managing employees or user accounts.
+- Managing delivery routes as a separate feature.
+- Automatically assigning customers to routes.
+- Automatically assigning drivers or trucks to routes.
+- Managing customer payment information.
+- Managing customer contracts.
