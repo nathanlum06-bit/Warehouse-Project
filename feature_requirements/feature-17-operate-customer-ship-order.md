@@ -6,6 +6,7 @@
 **Created:** 2026-11-03  
 **Input:** Once products have been found and picked, the warehouse company ships the order to the customer
 **Related:** feature-6-maintain-customer, feature-8-maintain-customer-order-form, feature-14-operate-customer-receive-order, feature-15-operate-customer-find-product, feature-16-operate-customer-pick-order
+
 ---
 
 ## User Stories
